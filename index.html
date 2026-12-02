@@ -288,8 +288,19 @@ $("newRoom").addEventListener("click",()=>{$("newRoomName").value="";$("newRoomE
 $("cancelNewRoom").addEventListener("click",()=>{$("newRoomModal").classList.add("hidden")});
 $("createRoom").addEventListener("click",async()=>{
   const name=$("newRoomName").value.trim();if(!name)return $("newRoomErr").textContent="Enter a room name.";
-  const slug=name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$|--+/g,"-").slice(0,40);if(!slug)return $("newRoomErr").textContent="Use letters and numbers in the room name.";
-  $("createRoom").disabled=true;$("newRoomErr").textContent="";
+  const slug = name.toLowerCase()
+  .normalize("NFKD")
+  .replace(/[\u0300-\u036f]/g, "")
+  .replace(/[^a-z0-9]+/g, "-")
+  .replace(/^-+|-+$/g, "")
+  .replace(/-+/g, "-")
+  .slice(0, 40)
+  .replace(/-+$/g, "");
+
+if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
+  return $("newRoomErr").textContent =
+    "Use a group name with letters or numbers.";
+}
   const {error}=await sb.from("chat_rooms").insert({slug,name,is_public:false,created_by:me.id});
   if(error){$("newRoomErr").textContent=error.message}else{const {error:memberError}=await sb.from("room_members").insert({room_slug:slug,user_id:me.id});if(memberError){$("newRoomErr").textContent="Group was created, but membership could not be added: "+memberError.message}else{$("newRoomModal").classList.add("hidden");currentRoom=slug;await loadRooms();await joinRoom(slug)}}
   $("createRoom").disabled=false;
