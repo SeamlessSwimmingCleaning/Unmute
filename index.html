@@ -16,7 +16,9 @@ button,input{font:inherit}button{cursor:pointer;border:0;border-radius:4px}
 .room{display:flex;align-items:center;gap:7px;width:100%;text-align:left;padding:8px 10px;margin-bottom:2px;background:transparent;color:var(--muted);border-radius:4px;font-size:15px}
 .room:hover{background:#35373c;color:var(--text)}.room.active{background:#404249;color:#fff}
 .roomPic{width:24px;height:24px;border-radius:50%;background:#454750;display:inline-flex;align-items:center;justify-content:center;flex:none;background-size:cover;background-position:center;font-size:12px}
-.roomName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.roomName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.unreadDot{width:8px;height:8px;border-radius:50%;background:#ed4245;flex:0 0 8px;box-shadow:0 0 0 2px var(--panel)}
+.room.active .unreadDot{box-shadow:0 0 0 2px #404249}
 #roomActions{padding:8px;border-top:1px solid var(--border)}
 #newRoom{width:100%;padding:8px;background:var(--accent);color:white;font-weight:600}
 #newRoom:hover{background:var(--accent-h)}
@@ -76,7 +78,8 @@ button,input{font:inherit}button{cursor:pointer;border:0;border-radius:4px}
 #profilePreview{width:72px;height:72px;margin:10px auto 4px;border-radius:50%;background-size:cover;background-position:center}
 @media(max-width:640px){
 #sidebar{width:72px;flex:0 0 72px}#brand{font-size:0;padding:16px 0;text-align:center}#brand:after{content:"💬";font-size:20px}
-.room{font-size:0;justify-content:center;padding:8px 0}.roomName{display:none}.roomPic{width:34px;height:34px}
+.room{font-size:0;justify-content:center;padding:8px 0;position:relative}.roomName{display:none}.roomPic{width:34px;height:34px}
+.unreadDot{position:absolute;top:5px;right:7px;width:9px;height:9px}
 #me .name,#profileButton,#logout,#roomActions .label{display:none}#me{justify-content:center}#roomActions{padding:8px 4px}
 #newRoom{font-size:0;padding:10px 0}#newRoom:after{content:"+";font-size:18px}
 .inviteCard{align-items:flex-start;flex-wrap:wrap}.inviteText{flex-basis:100%}.inviteActions{margin-left:auto}
@@ -115,8 +118,18 @@ let me=null,currentRoom="general",channel=null,seen=new Set(),rooms=[];
 let currentRoomInfo=null,signupMode=false,pendingGroupAction=null;
 const messageEls=new Map();
 const reactionRows=new Map();
+const unreadRooms=new Set();
 
 const DEFAULT_ROOM_SLUGS=new Set(["general","announcements","random"]);
+const lastReadKey=()=>me?`unmute-last-read:${me.id}`:"unmute-last-read";
+let lastRead={};
+
+function loadLastRead(){
+  try{lastRead=JSON.parse(localStorage.getItem(lastReadKey())||"{}")}catch{lastRead={}}
+}
+function saveLastRead(){
+  try{localStorage.setItem(lastReadKey(),JSON.stringify(lastRead))}catch{}
+}
 
 const FILTER_WORDS=["bastard","bitch","fuck","shit"];
 function filterMessageText(value){
@@ -146,24 +159,13 @@ for(const emoji of emojis){
 document.body.appendChild(reactionMenu);
 
 function openReactionMenu(event,messageId){
-  event.preventEvent();
-}
-
-function openReactionMenu(event,messageId){
   event.preventDefault();
   reactionMenu.dataset.messageId=messageId;
   reactionMenu.classList.remove("hidden");
 
   const margin=8;
-  const left=Math.max(margin,Math.min(
-    event.clientX,
-    window.innerWidth-reactionMenu.offsetWidth-margin
-  ));
-  const top=Math.max(margin,Math.min(
-    event.clientY,
-    window.innerHeight-reactionMenu.offsetHeight-margin
-  ));
-
+  const left=Math.max(margin,Math.min(event.clientX,window.innerWidth-reactionMenu.offsetWidth-margin));
+  const top=Math.max(margin,Math.min(event.clientY,window.innerHeight-reactionMenu.offsetHeight-margin));
   reactionMenu.style.left=`${left}px`;
   reactionMenu.style.top=`${top}px`;
 }
@@ -203,8 +205,11 @@ sb.auth.onAuthStateChange((_event,session)=>{if(session&&!me)start(session.user)
 async function start(user){
   const meta=user.user_metadata||{};
   me={id:user.id,email:(user.email||"").toLowerCase(),name:meta.username||meta.full_name||(user.email||"user").split("@")[0],avatarPath:meta.avatar_path||null};
+  loadLastRead();
   $("auth").classList.add("hidden");
   await applyMyProfile();await loadRooms();await loadInvites();
+  await scanUnreadRooms();
+  subscribeToAllRooms();
 }
 
 async function removeInvite(invite){return sb.from("room_invites").delete().eq("room_slug",invite.room_slug).eq("email",me.email)}
@@ -232,7 +237,7 @@ async function acceptInvite(invite,card){
   if(error&&error.code!=="23505"){button.disabled=false;card.querySelector(".inviteText").textContent="Could not join: "+error.message;return}
   const {error:deleteError}=await removeInvite(invite);
   if(deleteError){card.querySelector(".inviteText").textContent="Joined; invitation could not be cleared.";return}
-  await loadRooms();await loadInvites();await joinRoom(invite.room_slug);
+  await loadRooms();await loadInvites();await joinRoom(invite.room_slug);await scanUnreadRooms();
 }
 
 async function dismissInvite(invite,card){
@@ -261,20 +266,72 @@ function buildRooms(){
     const button=document.createElement("button");button.className="room"+(room.slug===currentRoom?" active":"");button.type="button";
     const pic=document.createElement("span");pic.className="roomPic";setGroupAvatar(pic,room);
     const name=document.createElement("span");name.className="roomName";name.textContent="# "+room.name;
-    button.append(pic,name);button.addEventListener("click",()=>joinRoom(room.slug));roomsEl.appendChild(button);
+    const dot=document.createElement("span");dot.className="unreadDot";dot.dataset.room=room.slug;dot.classList.toggle("hidden",!unreadRooms.has(room.slug));
+    button.append(pic,name,dot);button.addEventListener("click",()=>joinRoom(room.slug));roomsEl.appendChild(button);
   });
+}
+
+function updateUnreadDots(){
+  document.querySelectorAll(".unreadDot").forEach(dot=>dot.classList.toggle("hidden",!unreadRooms.has(dot.dataset.room)));
+}
+
+async function scanUnreadRooms(){
+  if(!me||!rooms.length)return;
+  unreadRooms.clear();
+
+  await Promise.all(rooms.map(async room=>{
+    const last=lastRead[room.slug];
+    let query=sb.from("messages").select("id", {count:"exact",head:true}).eq("room",room.slug);
+    if(last)query=query.gt("created_at",last);
+    const {count,error}=await query;
+    if(!error&&count>0)unreadRooms.add(room.slug);
+  }));
+
+  unreadRooms.delete(currentRoom);
+  updateUnreadDots();
+}
+
+let allRoomsChannel=null;
+function subscribeToAllRooms(){
+  if(allRoomsChannel)sb.removeChannel(allRoomsChannel);
+  allRoomsChannel=sb.channel("all-rooms:"+me.id)
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages"},payload=>{
+      const message=payload.new;
+      if(!message)return;
+      if(message.user_id===me.id)return;
+
+      if(message.room===currentRoom){
+        markRoomRead(currentRoom);
+      }else{
+        unreadRooms.add(message.room);
+        updateUnreadDots();
+      }
+    })
+    .subscribe();
+}
+
+function markRoomRead(roomSlug){
+  if(!roomSlug)return;
+  unreadRooms.delete(roomSlug);
+  lastRead[roomSlug]=new Date().toISOString();
+  saveLastRead();
+  updateUnreadDots();
 }
 
 async function joinRoom(roomSlug){
   if(channel){sb.removeChannel(channel);channel=null}
   const room=rooms.find(r=>r.slug===roomSlug);if(!room)return;
   currentRoom=roomSlug;currentRoomInfo=room;seen.clear();
+  unreadRooms.delete(roomSlug);
+  markRoomRead(roomSlug);
   messageEls.clear();reactionRows.clear();reactionMenu.classList.add("hidden");messagesEl.innerHTML="";
   inputEl.placeholder=`Message #${room.name}`;$("roomTitle").textContent="# "+room.name;
   $("inviteButton").classList.toggle("hidden",room.is_public||room.created_by!==me.id);$("groupPhotoButton").classList.toggle("hidden",room.created_by!==me.id);
   const isDefault=DEFAULT_ROOM_SLUGS.has(room.slug);$("renameGroupButton").classList.toggle("hidden",isDefault||room.created_by!==me.id);$("leaveGroupButton").classList.toggle("hidden",isDefault||room.is_public);
   setGroupAvatar($("groupAvatar"),room);
   [...roomsEl.children].forEach((button,i)=>button.classList.toggle("active",rooms[i]?.slug===roomSlug));
+  updateUnreadDots();
+
   const {data,error}=await sb.from("messages").select("id,user_id,author,author_avatar_url,body,created_at").eq("room",roomSlug).order("created_at",{ascending:true}).limit(100);
   if(error){
     renderSystem("Could not load messages: "+error.message);
@@ -288,6 +345,7 @@ async function joinRoom(roomSlug){
   channel=sb.channel("room:"+roomSlug)
     .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:`room=eq.${roomSlug}`},payload=>{
       addMessage(payload.new);scrollDown();
+      markRoomRead(roomSlug);
     })
     .on("postgres_changes",{event:"*",schema:"public",table:"message_reactions"},payload=>{
       const messageId=payload.new?.message_id||payload.old?.message_id;
@@ -465,11 +523,12 @@ async function applyMyProfile(){ $("meName").textContent=me.name;$("profileName"
 $("newRoom").addEventListener("click",()=>{$("newRoomName").value="";$("newRoomErr").textContent="";$("newRoomModal").classList.remove("hidden")});
 $("cancelNewRoom").addEventListener("click",()=>{$("newRoomModal").classList.add("hidden")});
 $("createRoom").addEventListener("click",async()=>{
-  const name=$("newRoomName").value.trim();if(!name)return $("newRoomErr").textContent="Enter a room name.";
+  $("createRoom").disabled=true;
+  const name=$("newRoomName").value.trim();if(!name){$("createRoom").disabled=false;return $("newRoomErr").textContent="Enter a room name.";}
   const slug=name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$|/g,"").replace(/-+/g,"-").slice(0,40).replace(/-+$/g,"");
-  if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug))return $("newRoomErr").textContent="Use a group name with letters or numbers.";
+  if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)){ $("createRoom").disabled=false;return $("newRoomErr").textContent="Use a group name with letters or numbers."; }
   const {error}=await sb.from("chat_rooms").insert({slug,name,is_public:false,created_by:me.id});
-  if(error){$("newRoomErr").textContent=error.message}else{const {error:memberError}=await sb.from("room_members").insert({room_slug:slug,user_id:me.id});if(memberError){$("newRoomErr").textContent="Group was created, but membership could not be added: "+memberError.message}else{$("newRoomModal").classList.add("hidden");currentRoom=slug;await loadRooms();await joinRoom(slug)}}
+  if(error){$("newRoomErr").textContent=error.message}else{const {error:memberError}=await sb.from("room_members").insert({room_slug:slug,user_id:me.id});if(memberError){$("newRoomErr").textContent="Group was created, but membership could not be added: "+memberError.message}else{$("newRoomModal").classList.add("hidden");currentRoom=slug;await loadRooms();await joinRoom(slug);await scanUnreadRooms()}}
   $("createRoom").disabled=false;
 });
 
