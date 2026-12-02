@@ -39,6 +39,12 @@ button,input{font:inherit}button{cursor:pointer;border:0;border-radius:4px}
 .avatar{width:40px;height:40px;flex:0 0 40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:15px;color:#fff;user-select:none;background-size:cover;background-position:center}
 .msg.grouped .avatar{visibility:hidden;height:0}.body{min-width:0;flex:1}.head{display:flex;align-items:baseline;gap:8px;margin-bottom:2px}
 .author{font-weight:600;color:#f2f3f5}.time{font-size:12px;color:var(--muted)}.text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.375}
+.reactionBar{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.reactionBar button{background:#2b2d31;color:var(--text);border:1px solid #454750;padding:3px 8px;border-radius:12px}
+.reactionBar button:hover{background:#404249}
+.reactionBar button.active{border-color:var(--accent);background:#343a69}
+.reactionMenu{display:flex;flex-wrap:wrap;gap:3px;margin-top:5px;padding:5px;background:#232428;border:1px solid #4f545c;border-radius:8px;max-width:280px}
+.reactionMenu button{font-size:19px;padding:3px;background:transparent}
 .empty{color:var(--muted);text-align:center;margin:auto;font-size:14px}
 #composer{padding:0 16px 24px}#form{display:flex;gap:8px;align-items:center;background:#383a40;border-radius:8px;padding:8px 10px}
 #input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--text);font-size:15px;padding:5px}#input::placeholder{color:var(--muted)}
@@ -101,6 +107,8 @@ const messagesEl=$("messages"),roomsEl=$("rooms"),inputEl=$("input");
 
 let me=null,currentRoom="general",channel=null,seen=new Set(),rooms=[];
 let currentRoomInfo=null,signupMode=false,pendingGroupAction=null;
+const messageEls=new Map();
+const reactionRows=new Map();
 
 const DEFAULT_ROOM_SLUGS=new Set(["general","announcements","random"]);
 
@@ -206,17 +214,29 @@ function buildRooms(){
 async function joinRoom(roomSlug){
   if(channel){sb.removeChannel(channel);channel=null}
   const room=rooms.find(r=>r.slug===roomSlug);if(!room)return;
-  currentRoom=roomSlug;currentRoomInfo=room;seen.clear();messagesEl.innerHTML="";
+  currentRoom=roomSlug;currentRoomInfo=room;seen.clear();messageEls.clear();reactionRows.clear();messagesEl.innerHTML="";
   inputEl.placeholder=`Message #${room.name}`;$("roomTitle").textContent="# "+room.name;
   $("inviteButton").classList.toggle("hidden",room.is_public||room.created_by!==me.id);$("groupPhotoButton").classList.toggle("hidden",room.created_by!==me.id);
   const isDefault=DEFAULT_ROOM_SLUGS.has(room.slug);$("renameGroupButton").classList.toggle("hidden",isDefault||room.created_by!==me.id);$("leaveGroupButton").classList.toggle("hidden",isDefault||room.is_public);
   setGroupAvatar($("groupAvatar"),room);
   [...roomsEl.children].forEach((button,i)=>button.classList.toggle("active",rooms[i]?.slug===roomSlug));
   const {data,error}=await sb.from("messages").select("id,user_id,author,author_avatar_url,body,created_at").eq("room",roomSlug).order("created_at",{ascending:true}).limit(100);
-  if(error)renderSystem("Could not load messages: "+error.message);
-  else{if(!data.length)renderSystem(`This is the start of #${room.name}.`);data.forEach(addMessage)}
+  if(error){
+    renderSystem("Could not load messages: "+error.message);
+  }else if(!data.length){
+    renderSystem(`This is the start of #${room.name}.`);
+  }else{
+    data.forEach(addMessage);
+    await loadRoomReactions(data.map(message=>message.id));
+  }
   scrollDown();
-  channel=sb.channel("room:"+roomSlug).on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:`room=eq.${roomSlug}`},payload=>{addMessage(payload.new);scrollDown()}).subscribe();
+  channel=sb.channel("room:"+roomSlug)
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:`room=eq.${roomSlug}`},payload=>{addMessage(payload.new);scrollDown()})
+    .on("postgres_changes",{event:"*",schema:"public",table:"message_reactions"},payload=>{
+      const messageId=payload.new?.message_id||payload.old?.message_id;
+      if(messageId&&messageEls.has(messageId))refreshMessageReactions(messageId);
+    })
+    .subscribe();
 }
 
 function openGroupAction(action){
@@ -261,15 +281,132 @@ $("form").addEventListener("submit",async e=>{
   if(error){inputEl.value=body;renderSystem("Could not send: "+error.message)}
 });
 
-async function addMessage(m){
+function addMessage(m){
   if(seen.has(m.id))return;seen.add(m.id);
   const last=messagesEl.querySelector(".msg:last-of-type");
   const grouped=last&&last.dataset.user===m.user_id&&new Date(m.created_at)-new Date(last.dataset.time)<5*60*1000;
   const el=document.createElement("div");el.className="msg"+(grouped?" grouped":"");el.dataset.user=m.user_id;el.dataset.time=m.created_at;
   const av=document.createElement("div");av.className="avatar";setAvatar(av,m.author,m.author_avatar_url);
   const body=document.createElement("div");body.className="body";
-  if(!grouped){const head=document.createElement("div");head.className="head";const author=document.createElement("span");author.className="author";author.textContent=m.author;const time=document.createElement("span");time.className="time";time.textContent=formatTime(m.created_at);head.append(author,time);body.appendChild(head)}
-  const text=document.createElement("div");text.className="text";text.textContent=filterMessageText(m.body);body.appendChild(text);el.append(av,body);messagesEl.appendChild(el);
+  if(!grouped){
+    const head=document.createElement("div");head.className="head";
+    const author=document.createElement("span");author.className="author";author.textContent=m.author;
+    const time=document.createElement("span");time.className="time";time.textContent=formatTime(m.created_at);
+    head.append(author,time);body.appendChild(head);
+  }
+  const text=document.createElement("div");text.className="text";text.textContent=filterMessageText(m.body);body.appendChild(text);
+  const reactionBar=document.createElement("div");reactionBar.className="reactionBar";body.appendChild(reactionBar);
+  el.append(av,body);messagesEl.appendChild(el);
+  messageEls.set(m.id,reactionBar);
+  renderReactionBar(m.id);
+}
+
+function renderReactionBar(messageId){
+  const bar=messageEls.get(messageId);
+  if(!bar)return;
+  bar.replaceChildren();
+
+  const rows=reactionRows.get(messageId)||[];
+  const totals=new Map();
+
+  for(const row of rows){
+    const total=totals.get(row.emoji)||{count:0,mine:false};
+    total.count++;
+    if(row.user_id===me.id)total.mine=true;
+    totals.set(row.emoji,total);
+  }
+
+  for(const [emoji,total] of totals){
+    const button=document.createElement("button");
+    button.type="button";
+    button.className=total.mine?"active":"";
+    button.textContent=`${emoji} ${total.count}`;
+    button.setAttribute("aria-label",`${emoji}, ${total.count} reactions`);
+    button.addEventListener("click",()=>toggleReaction(messageId,emoji));
+    bar.appendChild(button);
+  }
+
+  const addButton=document.createElement("button");
+  addButton.type="button";
+  addButton.textContent="+";
+  addButton.setAttribute("aria-label","Add a reaction");
+
+  const menu=document.createElement("div");
+  menu.className="reactionMenu hidden";
+
+  for(const emoji of emojis){
+    const button=document.createElement("button");
+    button.type="button";
+    button.textContent=emoji;
+    button.setAttribute("aria-label",emoji);
+    button.addEventListener("click",()=>{
+      menu.classList.add("hidden");
+      toggleReaction(messageId,emoji);
+    });
+    menu.appendChild(button);
+  }
+
+  addButton.addEventListener("click",()=>menu.classList.toggle("hidden"));
+  bar.append(addButton,menu);
+}
+
+async function refreshMessageReactions(messageId){
+  const {data,error}=await sb
+    .from("message_reactions")
+    .select("id,message_id,emoji,user_id")
+    .eq("message_id",messageId);
+
+  if(error){
+    renderSystem("Could not load reactions: "+error.message);
+    return;
+  }
+
+  reactionRows.set(messageId,data||[]);
+  renderReactionBar(messageId);
+}
+
+async function loadRoomReactions(messageIds){
+  if(!messageIds.length)return;
+
+  const {data,error}=await sb
+    .from("message_reactions")
+    .select("id,message_id,emoji,user_id")
+    .in("message_id",messageIds);
+
+  if(error){
+    renderSystem("Could not load reactions: "+error.message);
+    return;
+  }
+
+  reactionRows.clear();
+  for(const messageId of messageIds)reactionRows.set(messageId,[]);
+  for(const row of data||[]){
+    reactionRows.get(row.message_id)?.push(row);
+  }
+  for(const messageId of messageIds)renderReactionBar(messageId);
+}
+
+async function toggleReaction(messageId,emoji){
+  const existing=(reactionRows.get(messageId)||[])
+    .find(row=>row.user_id===me.id&&row.emoji===emoji);
+
+  let result;
+  if(existing){
+    result=await sb.from("message_reactions")
+      .delete()
+      .eq("id",existing.id)
+      .eq("user_id",me.id);
+  }else{
+    result=await sb.from("message_reactions")
+      .insert({message_id:messageId,user_id:me.id,emoji});
+  }
+
+  if(result.error){
+    renderSystem("Could not update reaction: "+result.error.message);
+    return;
+  }
+
+  await refreshMessageReactions(messageId);
 }
 
 function renderSystem(text){const p=document.createElement("div");p.className="empty";p.textContent=text;messagesEl.appendChild(p)}
@@ -297,10 +434,10 @@ $("createRoom").addEventListener("click",async()=>{
   .slice(0, 40)
   .replace(/-+$/g, "");
 
-if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
-  return $("newRoomErr").textContent =
-    "Use a group name with letters or numbers.";
-}
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
+    return $("newRoomErr").textContent =
+      "Use a group name with letters or numbers.";
+  }
   const {error}=await sb.from("chat_rooms").insert({slug,name,is_public:false,created_by:me.id});
   if(error){$("newRoomErr").textContent=error.message}else{const {error:memberError}=await sb.from("room_members").insert({room_slug:slug,user_id:me.id});if(memberError){$("newRoomErr").textContent="Group was created, but membership could not be added: "+memberError.message}else{$("newRoomModal").classList.add("hidden");currentRoom=slug;await loadRooms();await joinRoom(slug)}}
   $("createRoom").disabled=false;
