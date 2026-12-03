@@ -135,6 +135,7 @@ const SUPABASE_ANON_KEY="sb_publishable_y9XQFSujeKukiB0BoPcVkg_Rp1nNyDB";
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 const $=id=>document.getElementById(id);
 const messagesEl=$("messages"),roomsEl=$("rooms"),inputEl=$("input"),fileInput=$("fileInput");
+
 let me=null,currentRoom="general",channel=null,seen=new Set(),rooms=[];
 let currentRoomInfo=null,signupMode=false,pendingGroupAction=null;
 const messageEls=new Map(),reactionRows=new Map(),unreadRooms=new Set();
@@ -144,6 +145,7 @@ let lastRead={};
 
 function loadLastRead(){try{lastRead=JSON.parse(localStorage.getItem(lastReadKey())||"{}")}catch{lastRead={}}}
 function saveLastRead(){try{localStorage.setItem(lastReadKey(),JSON.stringify(lastRead))}catch{}}
+
 const FILTER_WORDS=["bastard","bitch","fuck","shit"];
 function filterMessageText(value){
   if(!value)return value;
@@ -161,6 +163,7 @@ for(const emoji of emojis){
   reactionMenu.appendChild(button);
 }
 document.body.appendChild(reactionMenu);
+
 function openReactionMenu(event,messageId){
   event.preventDefault();reactionMenu.dataset.messageId=messageId;reactionMenu.classList.remove("hidden");
   const margin=8;
@@ -178,6 +181,7 @@ $("switchBtn").addEventListener("click",()=>{
   $("switchBtn").textContent=signupMode?"Log in":"Register";
   $("password").autocomplete=signupMode?"new-password":"current-password";$("err").textContent="";
 });
+
 $("authForm").addEventListener("submit",async e=>{
   e.preventDefault();$("err").textContent="";$("authBtn").disabled=true;
   const email=$("email").value.trim(),password=$("password").value,username=$("username").value.trim();
@@ -194,7 +198,7 @@ $("authForm").addEventListener("submit",async e=>{
 });
 
 $("logout").addEventListener("click",async()=>{
-  clearPresence();
+  await clearPresence();
   if(channel){sb.removeChannel(channel);channel=null}
   if(typingChannel){sb.removeChannel(typingChannel);typingChannel=null}
   await sb.auth.signOut();location.reload();
@@ -320,19 +324,70 @@ inputEl.addEventListener("input",()=>{
 inputEl.addEventListener("blur",()=>{clearTimeout(typingTimeout);sendTyping(false)});
 
 let presenceChannel=null;
+let presenceSessionKey=null;
 const onlineUserIds=new Set();
+
+function refreshOnlineUsers(){
+  onlineUserIds.clear();
+  if(!presenceChannel){updateUserStatus();return}
+
+  const state=presenceChannel.presenceState();
+  for(const [key,metas] of Object.entries(state)){
+    for(const meta of metas||[]){
+      const userId=meta.user_id||String(key).split(":")[0];
+      if(userId)onlineUserIds.add(userId);
+    }
+  }
+  updateUserStatus();
+}
+
 function startPresence(){
+  if(!me)return;
   if(presenceChannel)sb.removeChannel(presenceChannel);
-  presenceChannel=sb.channel("unmute-presence",{config:{presence:{key:me.id}}});
-  presenceChannel.on("presence",{event:"sync"},()=>{
-    onlineUserIds.clear();Object.keys(presenceChannel.presenceState()).forEach(id=>onlineUserIds.add(id));updateUserStatus();
-  }).subscribe(async status=>{
-    if(status==="SUBSCRIBED")await presenceChannel.track({user_id:me.id,name:me.name,online_at:new Date().toISOString()});
+
+  // A unique key per tab keeps multiple sessions for one account online
+  // until the final tab disconnects.
+  presenceSessionKey=`${me.id}:${crypto.randomUUID()}`;
+  presenceChannel=sb.channel("unmute-presence-v2",{
+    config:{presence:{key:presenceSessionKey}}
   });
+
+  presenceChannel
+    .on("presence",{event:"sync"},refreshOnlineUsers)
+    .on("presence",{event:"join"},refreshOnlineUsers)
+    .on("presence",{event:"leave"},refreshOnlineUsers)
+    .subscribe(async status=>{
+      if(status==="SUBSCRIBED"){
+        await presenceChannel.track({
+          user_id:me.id,
+          name:me.name,
+          online_at:new Date().toISOString()
+        });
+        refreshOnlineUsers();
+      }
+    });
 }
+
 async function clearPresence(){
-  if(presenceChannel){await presenceChannel.untrack();sb.removeChannel(presenceChannel);presenceChannel=null}
+  if(!presenceChannel)return;
+  try{await presenceChannel.untrack()}catch{}
+  await sb.removeChannel(presenceChannel);
+  presenceChannel=null;
+  presenceSessionKey=null;
+  onlineUserIds.clear();
+  updateUserStatus();
 }
+
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="visible"&&presenceChannel&&me){
+    presenceChannel.track({
+      user_id:me.id,
+      name:me.name,
+      online_at:new Date().toISOString()
+    }).then(refreshOnlineUsers);
+  }
+});
+
 async function joinRoom(roomSlug){
   if(channel){sb.removeChannel(channel);channel=null}
   const room=rooms.find(r=>r.slug===roomSlug);if(!room)return;
