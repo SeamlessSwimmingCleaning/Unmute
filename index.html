@@ -183,7 +183,8 @@ $("switchBtn").addEventListener("click",()=>{
 });
 
 $("authForm").addEventListener("submit",async e=>{
-  e.preventDefault();$("err").textContent="";$("authBtn").disabled=true;
+  e.preventEvent();
+  $("err").textContent="";$("authBtn").disabled=true;
   const email=$("email").value.trim(),password=$("password").value,username=$("username").value.trim();
   try{
     if(signupMode){
@@ -210,7 +211,8 @@ async function start(user){
   const meta=user.user_metadata||{};
   me={id:user.id,email:(user.email||"").toLowerCase(),name:meta.username||meta.full_name||(user.email||"user").split("@")[0],avatarPath:meta.avatar_path||null,description:meta.description||""};
   loadLastRead();$("auth").classList.add("hidden");
-  await loadMyProfile();await applyMyProfile();await loadRooms();await scanUnreadRooms();subscribeToAllRooms();startPresence();
+  await loadMyProfile();await applyMyProfile();await loadRooms();await scanUnreadRooms();
+  subscribeToAllRooms();startPresence();
 }
 
 async function removeInvite(invite){return sb.from("room_invites").delete().eq("room_slug",invite.room_slug).eq("email",me.email)}
@@ -257,6 +259,7 @@ async function loadRooms(){
   else{currentRoomInfo=null;messagesEl.innerHTML="";renderSystem("You are not in any groups yet. Accept an invitation or create a group.")}
   await loadInvites();
 }
+
 function buildRooms(){
   roomsEl.innerHTML="";
   rooms.forEach(room=>{
@@ -324,33 +327,15 @@ inputEl.addEventListener("input",()=>{
 inputEl.addEventListener("blur",()=>{clearTimeout(typingTimeout);sendTyping(false)});
 
 let presenceChannel=null;
-let presenceSessionKey=null;
 const onlineUserIds=new Set();
-
-function refreshOnlineUsers(){
-  onlineUserIds.clear();
-  if(!presenceChannel){updateUserStatus();return}
-
-  const state=presenceChannel.presenceState();
-  for(const [key,metas] of Object.entries(state)){
-    for(const meta of metas||[]){
-      const userId=meta.user_id||String(key).split(":")[0];
-      if(userId)onlineUserIds.add(userId);
-    }
-  }
-  updateUserStatus();
-}
+let presenceSessionKey=null;
 
 function startPresence(){
   if(!me)return;
   if(presenceChannel)sb.removeChannel(presenceChannel);
 
-  // A unique key per tab keeps multiple sessions for one account online
-  // until the final tab disconnects.
   presenceSessionKey=`${me.id}:${crypto.randomUUID()}`;
-  presenceChannel=sb.channel("unmute-presence-v2",{
-    config:{presence:{key:presenceSessionKey}}
-  });
+  presenceChannel=sb.channel("unmute-presence-v2",{config:{presence:{key:presenceSessionKey}}});
 
   presenceChannel
     .on("presence",{event:"sync"},refreshOnlineUsers)
@@ -358,33 +343,36 @@ function startPresence(){
     .on("presence",{event:"leave"},refreshOnlineUsers)
     .subscribe(async status=>{
       if(status==="SUBSCRIBED"){
-        await presenceChannel.track({
-          user_id:me.id,
-          name:me.name,
-          online_at:new Date().toISOString()
-        });
+        await presenceChannel.track({user_id:me.id,name:me.name,online_at:new Date().toISOString()});
         refreshOnlineUsers();
       }
     });
+}
+
+function refreshOnlineUsers(){
+  onlineUserIds.clear();
+  if(presenceChannel){
+    const state=presenceChannel.presenceState();
+    for(const [key,metas] of Object.entries(state)){
+      for(const meta of metas||[]){
+        if(meta.user_id)onlineUserIds.add(meta.user_id);
+        else if(key)onlineUserIds.add(key.split(":")[0]);
+      }
+    }
+  }
+  updateUserStatus();
 }
 
 async function clearPresence(){
   if(!presenceChannel)return;
   try{await presenceChannel.untrack()}catch{}
   await sb.removeChannel(presenceChannel);
-  presenceChannel=null;
-  presenceSessionKey=null;
-  onlineUserIds.clear();
-  updateUserStatus();
+  presenceChannel=null;presenceSessionKey=null;onlineUserIds.clear();updateUserStatus();
 }
 
 document.addEventListener("visibilitychange",()=>{
   if(document.visibilityState==="visible"&&presenceChannel&&me){
-    presenceChannel.track({
-      user_id:me.id,
-      name:me.name,
-      online_at:new Date().toISOString()
-    }).then(refreshOnlineUsers);
+    presenceChannel.track({user_id:me.id,name:me.name,online_at:new Date().toISOString()}).then(refreshOnlineUsers);
   }
 });
 
@@ -584,14 +572,20 @@ async function toggleReaction(messageId,emoji){
 
 let openedUserId=null;
 async function openUserProfile(userId,name,path){
-  openedUserId=userId;$("userModalName").textContent=name||"User";setAvatar($("userModalAvatar"),name||"User",path);
-  $("userModalDescription").textContent="Loading…";updateUserStatus();$("userModal").classList.remove("hidden");
+  openedUserId=userId;
+  $("userModalName").textContent=name||"User";
+  setAvatar($("userModalAvatar"),name||"User",path);
+  $("userModalDescription").textContent="Loading…";
+  $("userModal").classList.remove("hidden");
+  updateUserStatus();
+
   const {data,error}=await sb.from("profiles").select("description").eq("id",userId).maybeSingle();
   $("userModalDescription").textContent=error?"Could not load this profile.":data?.description?.trim()||"No description yet.";
 }
 function updateUserStatus(){
   if(!openedUserId||$("userModal").classList.contains("hidden"))return;
-  const online=onlineUserIds.has(openedUserId);$("userModalStatus").classList.toggle("online",online);
+  const online=onlineUserIds.has(openedUserId);
+  $("userModalStatus").classList.toggle("online",online);
   $("userModalStatusText").textContent=online?"Online":"Offline";
 }
 $("closeUserModal").addEventListener("click",()=>{$("userModal").classList.add("hidden");openedUserId=null});
