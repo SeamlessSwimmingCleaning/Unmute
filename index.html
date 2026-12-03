@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#1e1f22" />
+<link rel="icon" type="image/svg+xml" href="./icons/unmute.svg" />
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="apple-touch-icon" href="./icons/unmute.svg" />
 <title>Unmute</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -11,7 +15,8 @@
 body{font-family:"gg sans",Whitney,"Segoe UI",Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);display:flex;overflow:hidden}
 button,input,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:4px}
 #sidebar{width:240px;flex:0 0 240px;background:var(--panel);display:flex;flex-direction:column;border-right:1px solid var(--border)}
-#brand{padding:16px;font-weight:700;font-size:16px;letter-spacing:.3px;box-shadow:0 1px 0 rgba(0,0,0,.2)}
+#brand{display:flex;align-items:center;gap:8px;padding:16px;font-weight:700;font-size:16px;letter-spacing:.3px;box-shadow:0 1px 0 rgba(0,0,0,.2)}
+.brandLogo{width:22px;height:22px;flex:none}
 #rooms{flex:1;overflow-y:auto;padding:8px}
 .room{display:flex;align-items:center;gap:7px;width:100%;text-align:left;padding:8px 10px;margin-bottom:2px;background:transparent;color:var(--muted);border-radius:4px;font-size:15px}
 .room:hover{background:#35373c;color:var(--text)}.room.active{background:#404249;color:#fff}
@@ -87,7 +92,9 @@ button,input,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:
 .profileStatus.online .profileStatusDot{background:#3ba55d}
 .profileDescription{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45;margin:12px 0}
 @media(max-width:640px){
-#sidebar{width:72px;flex:0 0 72px}#brand{font-size:0;padding:16px 0;text-align:center}#brand:after{content:"💬";font-size:20px}
+#sidebar{width:72px;flex:0 0 72px}
+#brand{font-size:0;padding:16px 0;justify-content:center}
+#brand .brandLogo{width:24px;height:24px}
 .room{font-size:0;justify-content:center;padding:8px 0;position:relative}.roomName{display:none}.roomPic{width:34px;height:34px}
 .unreadDot{position:absolute;top:5px;right:7px;width:9px;height:9px}
 #me .name,#profileButton,#logout,#roomActions .label{display:none}#me{justify-content:center}#roomActions{padding:8px 4px}
@@ -105,7 +112,7 @@ button,input,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:
 <button class="primary" id="authBtn" type="submit">Log In</button></form><div id="err"></div>
 <div class="switch"><span id="switchText">Need an account?</span><button id="switchBtn" type="button">Register</button></div></div></div>
 
-<div id="sidebar"><div id="brand">Unmute</div><div id="rooms"></div><div id="roomActions"><button id="newRoom" type="button"><span class="label">+ New private room</span></button></div>
+<div id="sidebar"><div id="brand"><img class="brandLogo" src="./icons/unmute.svg" alt="" /><span>Unmute</span></div><div id="rooms"></div><div id="roomActions"><button id="newRoom" type="button"><span class="label">+ New private room</span></button></div>
 <div id="me"><div class="avatar" id="meAvatar">?</div><div class="name" id="meName">…</div><button id="profileButton" type="button">Edit</button><button id="logout" type="button">Log out</button></div></div>
 
 <div id="main"><div id="topbar"><div id="groupAvatar">#</div><span id="roomTitle"># general</span>
@@ -692,7 +699,7 @@ $("groupPhotoInput").addEventListener("change",async()=>{
   finally{$("groupPhotoInput").value=""}
 });
 
-$("emojiButton").addEventListener("click",()=>{$("emojiPicker").classList.toggle("hidden")});
+$("emojiButton").addEventListener("click",()=>$("emojiPicker").classList.toggle("hidden"));
 for(const emoji of emojis){
   const button=document.createElement("button");button.type="button";button.textContent=emoji;button.setAttribute("aria-label",emoji);
   button.addEventListener("click",()=>{
@@ -703,6 +710,10 @@ for(const emoji of emojis){
   $("emojiPicker").appendChild(button);
 }
 document.addEventListener("click",e=>{if(!$("emojiPicker").contains(e.target)&&e.target!==$("emojiButton"))$("emojiPicker").classList.add("hidden")});
+
+if("serviceWorker" in navigator){
+  window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(console.error));
+}
 </script>
 </body>
 </html>
