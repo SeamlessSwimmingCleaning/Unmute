@@ -182,8 +182,8 @@ $("switchBtn").addEventListener("click",()=>{
   $("password").autocomplete=signupMode?"new-password":"current-password";$("err").textContent="";
 });
 
-$("authForm").addEventListener("submit",async e=>{
-  e.preventEvent();
+$("authForm").addEventListener("submit", async e => {
+  e.preventDefault();
   $("err").textContent="";$("authBtn").disabled=true;
   const email=$("email").value.trim(),password=$("password").value,username=$("username").value.trim();
   try{
