@@ -39,24 +39,29 @@ button,input,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:
 #messages{flex:1;overflow-y:auto;padding:16px 16px 8px;display:flex;flex-direction:column;gap:2px}
 .msg{display:flex;gap:12px;padding:6px 8px;border-radius:4px}.msg:hover{background:rgba(0,0,0,.06)}.msg.grouped{margin-top:-4px}
 .avatar{width:40px;height:40px;flex:0 0 40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:15px;color:#fff;user-select:none;background-size:cover;background-position:center;position:relative}
-.avatar.clickable{cursor:pointer}
-.avatar.clickable:hover{filter:brightness(1.1)}
+.avatar.clickable{cursor:pointer}.avatar.clickable:hover{filter:brightness(1.1)}
 .msg.grouped .avatar{visibility:hidden;height:0}.body{min-width:0;flex:1}.head{display:flex;align-items:baseline;gap:8px;margin-bottom:2px}
 .author{font-weight:600;color:#f2f3f5;cursor:pointer}.author:hover{text-decoration:underline}
 .time{font-size:12px;color:var(--muted)}.text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.375}
 .reactionBar{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
 .reactionBar button{background:#2b2d31;color:var(--text);border:1px solid #454750;padding:3px 8px;border-radius:12px}
-.reactionBar button:hover{background:#404249}
-.reactionBar button.active{border-color:var(--accent);background:#343a69}
+.reactionBar button:hover{background:#404249}.reactionBar button.active{border-color:var(--accent);background:#343a69}
 .reactionMenu{position:fixed;z-index:100;display:flex;flex-wrap:wrap;gap:3px;width:280px;max-height:220px;overflow-y:auto;padding:7px;background:#232428;border:1px solid #4f545c;border-radius:8px;box-shadow:0 8px 20px #0008}
-.reactionMenu button{background:transparent;font-size:21px;padding:5px}
-.reactionMenu button:hover{background:#404249}
+.reactionMenu button{background:transparent;font-size:21px;padding:5px}.reactionMenu button:hover{background:#404249}
+.messageAttachments{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.messageAttachments img,.messageAttachments video{display:block;max-width:min(420px,100%);max-height:320px;border-radius:8px}
+.messageAttachments audio{max-width:min(420px,100%)}
+.attachmentLink{color:#00a8fc;overflow-wrap:anywhere}
+.pendingAttachments{display:flex;flex-wrap:wrap;gap:6px;padding:5px 10px 0}
+.pendingAttachment{max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:5px 8px;border-radius:12px;background:#404249;color:#dbdee1;font-size:12px}
 .empty{color:var(--muted);text-align:center;margin:auto;font-size:14px}
 #composer{padding:0 16px 24px}
 #typingIndicator{min-height:20px;padding:0 10px 5px;color:var(--muted);font-size:13px}
 #form{display:flex;gap:8px;align-items:center;background:#383a40;border-radius:8px;padding:8px 10px}
 #input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--text);font-size:15px;padding:5px}#input::placeholder{color:var(--muted)}
-#emojiButton{background:transparent;color:var(--text);font-size:20px;padding:3px 5px}
+#attachButton,#emojiButton{background:transparent;color:var(--text);padding:3px 5px}
+#attachButton{font-size:24px;line-height:1}#attachButton:hover,#emojiButton:hover{color:#fff}
+#emojiButton{font-size:20px}
 #send{background:var(--accent);color:#fff;padding:6px 14px;font-weight:600}#send:hover{background:var(--accent-h)}#send:disabled{opacity:.5;cursor:not-allowed}
 #emojiPicker{position:absolute;bottom:96px;right:80px;z-index:5;background:#232428;border:1px solid #4f545c;border-radius:8px;padding:8px;display:grid;grid-template-columns:repeat(6,36px);gap:4px;box-shadow:0 8px 20px #0008}
 #emojiPicker button{background:transparent;font-size:22px;padding:4px}#emojiPicker button:hover{background:#404249}
@@ -99,19 +104,29 @@ button,input,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:
 <div id="signupOnly" class="hidden"><label for="username">Display name</label><input id="username" type="text" maxlength="24" placeholder="What others will see" /></div>
 <button class="primary" id="authBtn" type="submit">Log In</button></form><div id="err"></div>
 <div class="switch"><span id="switchText">Need an account?</span><button id="switchBtn" type="button">Register</button></div></div></div>
+
 <div id="sidebar"><div id="brand">Unmute</div><div id="rooms"></div><div id="roomActions"><button id="newRoom" type="button"><span class="label">+ New private room</span></button></div>
 <div id="me"><div class="avatar" id="meAvatar">?</div><div class="name" id="meName">…</div><button id="profileButton" type="button">Edit</button><button id="logout" type="button">Log out</button></div></div>
+
 <div id="main"><div id="topbar"><div id="groupAvatar">#</div><span id="roomTitle"># general</span>
 <button id="groupPhotoButton" type="button" class="hidden">Group photo</button><input id="groupPhotoInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="hidden" />
 <button id="inviteButton" type="button" class="hidden">Invite</button><button id="renameGroupButton" type="button" class="hidden">Rename</button><button id="leaveGroupButton" type="button" class="hidden">Leave</button></div>
 <div id="inviteInbox" class="hidden" aria-live="polite"></div><div id="messages"></div>
-<div id="composer"><div id="typingIndicator" aria-live="polite"></div><form id="form"><button id="emojiButton" type="button" aria-label="Add emoji">😊</button><input id="input" type="text" autocomplete="off" placeholder="Message #general" maxlength="2000" /><button id="send" type="submit">Send</button></form><div id="emojiPicker" class="hidden"></div></div></div>
+<div id="composer"><div id="typingIndicator" aria-live="polite"></div>
+<form id="form">
+<button id="attachButton" type="button" aria-label="Attach files" title="Attach files">＋</button>
+<input id="fileInput" type="file" class="hidden" multiple accept="image/*,video/*,audio/mpeg,audio/mp3,.pdf,.txt,.zip" />
+<button id="emojiButton" type="button" aria-label="Add emoji">😊</button>
+<input id="input" type="text" autocomplete="off" placeholder="Message #general" maxlength="2000" />
+<button id="send" type="submit">Send</button>
+</form>
+<div id="pendingAttachments" class="pendingAttachments"></div>
+<div id="emojiPicker" class="hidden"></div></div></div>
 
 <div id="newRoomModal" class="modalOverlay hidden"><div class="modal"><h2>New private room</h2><label for="newRoomName">Room name</label><input id="newRoomName" maxlength="40" placeholder="team-chat" /><div class="modalErr" id="newRoomErr"></div><div class="modalRow"><button class="cancel" id="cancelNewRoom" type="button">Cancel</button><button class="primary" id="createRoom" type="button">Create room</button></div></div></div>
 <div id="inviteModal" class="modalOverlay hidden"><div class="modal"><h2>Invite to <span id="inviteRoomName"></span></h2><label for="inviteEmail">Email address</label><input id="inviteEmail" type="email" placeholder="friend@example.com" /><div class="modalErr" id="inviteErr"></div><div class="modalRow"><button class="cancel" id="cancelInvite" type="button">Cancel</button><button class="primary" id="sendInvite" type="button">Invite</button></div></div></div>
 <div id="groupActionModal" class="modalOverlay hidden" role="dialog" aria-modal="true"><div class="modal"><h2 id="groupActionTitle"></h2><p id="groupActionText"></p><div id="renameGroupField" class="hidden"><label for="renameGroupInput">New group name</label><input id="renameGroupInput" maxlength="40" /></div><div class="modalErr" id="groupActionErr"></div><div class="modalRow"><button class="cancel" id="cancelGroupAction" type="button">Cancel</button><button class="danger" id="confirmGroupAction" type="button"></button></div></div></div>
 <div id="profileModal" class="modalOverlay hidden profileModal"><div class="modal"><h2>Edit profile</h2><div class="avatar" id="profilePreview">?</div><label for="profileName">Display name</label><input id="profileName" maxlength="24" /><label for="profilePhoto">Contact photo</label><input id="profilePhoto" type="file" accept="image/jpeg,image/png,image/webp,image/gif" /><label for="profileDescriptionInput">Description</label><textarea id="profileDescriptionInput" maxlength="300" placeholder="Tell people about yourself"></textarea><div class="modalErr" id="profileErr"></div><div class="modalRow"><button class="cancel" id="cancelProfile" type="button">Cancel</button><button class="primary" id="saveProfile" type="button">Save</button></div></div></div>
-
 <div id="userModal" class="modalOverlay hidden profileModal"><div class="modal"><h2 id="userModalName"></h2><div class="avatar" id="userModalAvatar">?</div><div class="profileStatus" id="userModalStatus"><span class="profileStatusDot"></span><span id="userModalStatusText">Offline</span></div><div class="profileDescription" id="userModalDescription">Loading…</div><div class="modalRow"><button class="cancel" id="closeUserModal" type="button">Close</button></div></div></div>
 
 <script>
@@ -119,76 +134,50 @@ const SUPABASE_URL="https://apisxesvbvtncelgjqtp.supabase.co";
 const SUPABASE_ANON_KEY="sb_publishable_y9XQFSujeKukiB0BoPcVkg_Rp1nNyDB";
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 const $=id=>document.getElementById(id);
-const messagesEl=$("messages"),roomsEl=$("rooms"),inputEl=$("input");
-
+const messagesEl=$("messages"),roomsEl=$("rooms"),inputEl=$("input"),fileInput=$("fileInput");
 let me=null,currentRoom="general",channel=null,seen=new Set(),rooms=[];
 let currentRoomInfo=null,signupMode=false,pendingGroupAction=null;
-const messageEls=new Map();
-const reactionRows=new Map();
-const unreadRooms=new Set();
-
+const messageEls=new Map(),reactionRows=new Map(),unreadRooms=new Set();
 const DEFAULT_ROOM_SLUGS=new Set(["general","announcements","random"]);
-const lastReadKey=()=>me?`unmute-last-read:${me.id}`:"unmute-last-read";
+const lastReadKey=()=>`unmute-last-read:${me?.id||"guest"}`;
 let lastRead={};
 
-function loadLastRead(){
-  try{lastRead=JSON.parse(localStorage.getItem(lastReadKey())||"{}")}catch{lastRead={}}
-}
-function saveLastRead(){
-  try{localStorage.setItem(lastReadKey(),JSON.stringify(lastRead))}catch{}
-}
-
+function loadLastRead(){try{lastRead=JSON.parse(localStorage.getItem(lastReadKey())||"{}")}catch{lastRead={}}}
+function saveLastRead(){try{localStorage.setItem(lastReadKey(),JSON.stringify(lastRead))}catch{}}
 const FILTER_WORDS=["bastard","bitch","fuck","shit"];
 function filterMessageText(value){
   if(!value)return value;
   const escaped=FILTER_WORDS.map(word=>word.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|");
   return value.replace(new RegExp(`\\b(?:${escaped})\\b`,"gi"),match=>"*".repeat(match.length));
 }
-
 const emojis=["😀","😂","🥰","😍","😊","😉","😭","😎","🤔","🙌","👏","👍","👎","❤️","🔥","🎉","✨","🙏","💯","😅","😴","🤗","😢","😡","✅","👀","💜","💙","🌈","☀️"];
 
 const reactionMenu=document.createElement("div");
-reactionMenu.id="reactionMenu";
-reactionMenu.className="reactionMenu hidden";
-
+reactionMenu.id="reactionMenu";reactionMenu.className="reactionMenu hidden";
 for(const emoji of emojis){
-  const button=document.createElement("button");
-  button.type="button";
-  button.textContent=emoji;
+  const button=document.createElement("button");button.type="button";button.textContent=emoji;
   button.setAttribute("aria-label",`React with ${emoji}`);
-  button.addEventListener("click",()=>{
-    const messageId=reactionMenu.dataset.messageId;
-    reactionMenu.classList.add("hidden");
-    if(messageId)toggleReaction(messageId,emoji);
-  });
+  button.addEventListener("click",()=>{const id=reactionMenu.dataset.messageId;reactionMenu.classList.add("hidden");if(id)toggleReaction(id,emoji)});
   reactionMenu.appendChild(button);
 }
 document.body.appendChild(reactionMenu);
-
 function openReactionMenu(event,messageId){
-  event.preventDefault();
-  reactionMenu.dataset.messageId=messageId;
-  reactionMenu.classList.remove("hidden");
+  event.preventDefault();reactionMenu.dataset.messageId=messageId;reactionMenu.classList.remove("hidden");
   const margin=8;
-  const left=Math.max(margin,Math.min(event.clientX,window.innerWidth-reactionMenu.offsetWidth-margin));
-  const top=Math.max(margin,Math.min(event.clientY,window.innerHeight-reactionMenu.offsetHeight-margin));
-  reactionMenu.style.left=`${left}px`;
-  reactionMenu.style.top=`${top}px`;
+  reactionMenu.style.left=`${Math.max(margin,Math.min(event.clientX,window.innerWidth-reactionMenu.offsetWidth-margin))}px`;
+  reactionMenu.style.top=`${Math.max(margin,Math.min(event.clientY,window.innerHeight-reactionMenu.offsetHeight-margin))}px`;
 }
-
-document.addEventListener("click",event=>{
-  if(!reactionMenu.contains(event.target))reactionMenu.classList.add("hidden");
-});
-document.addEventListener("keydown",event=>{
-  if(event.key==="Escape")reactionMenu.classList.add("hidden");
-});
+document.addEventListener("click",event=>{if(!reactionMenu.contains(event.target))reactionMenu.classList.add("hidden")});
+document.addEventListener("keydown",event=>{if(event.key==="Escape")reactionMenu.classList.add("hidden")});
 
 $("switchBtn").addEventListener("click",()=>{
-  signupMode=!signupMode;$("signupOnly").classList.toggle("hidden",!signupMode);$("authBtn").textContent=signupMode?"Create Account":"Log In";
-  $("authSub").textContent=signupMode?"Create an account to join the chat":"Sign in to start chatting";$("switchText").textContent=signupMode?"Already have an account?":"Need an account?";
-  $("switchBtn").textContent=signupMode?"Log in":"Register";$("password").autocomplete=signupMode?"new-password":"current-password";$("err").textContent="";
+  signupMode=!signupMode;$("signupOnly").classList.toggle("hidden",!signupMode);
+  $("authBtn").textContent=signupMode?"Create Account":"Log In";
+  $("authSub").textContent=signupMode?"Create an account to join the chat":"Sign in to start chatting";
+  $("switchText").textContent=signupMode?"Already have an account?":"Need an account?";
+  $("switchBtn").textContent=signupMode?"Log in":"Register";
+  $("password").autocomplete=signupMode?"new-password":"current-password";$("err").textContent="";
 });
-
 $("authForm").addEventListener("submit",async e=>{
   e.preventDefault();$("err").textContent="";$("authBtn").disabled=true;
   const email=$("email").value.trim(),password=$("password").value,username=$("username").value.trim();
@@ -204,24 +193,23 @@ $("authForm").addEventListener("submit",async e=>{
   finally{$("authBtn").disabled=false}
 });
 
-$("logout").addEventListener("click",async()=>{clearPresence();if(channel){sb.removeChannel(channel);channel=null}await sb.auth.signOut();location.reload()});
+$("logout").addEventListener("click",async()=>{
+  clearPresence();
+  if(channel){sb.removeChannel(channel);channel=null}
+  if(typingChannel){sb.removeChannel(typingChannel);typingChannel=null}
+  await sb.auth.signOut();location.reload();
+});
 sb.auth.getSession().then(({data})=>{if(data.session)start(data.session.user)});
 sb.auth.onAuthStateChange((_event,session)=>{if(session&&!me)start(session.user)});
 
 async function start(user){
   const meta=user.user_metadata||{};
   me={id:user.id,email:(user.email||"").toLowerCase(),name:meta.username||meta.full_name||(user.email||"user").split("@")[0],avatarPath:meta.avatar_path||null,description:meta.description||""};
-  loadLastRead();
-  $("auth").classList.add("hidden");
-  await applyMyProfile();await loadRooms();await loadInvites();
-  await scanUnreadRooms();
-  subscribeToAllRooms();
-  startPresence();
-  await loadMyProfile();
+  loadLastRead();$("auth").classList.add("hidden");
+  await loadMyProfile();await applyMyProfile();await loadRooms();await scanUnreadRooms();subscribeToAllRooms();startPresence();
 }
 
 async function removeInvite(invite){return sb.from("room_invites").delete().eq("room_slug",invite.room_slug).eq("email",me.email)}
-
 async function loadInvites(){
   const box=$("inviteInbox");box.innerHTML="";
   const {data:invites,error}=await sb.from("room_invites").select("room_slug,email").eq("email",me.email);
@@ -238,7 +226,6 @@ async function loadInvites(){
     actions.append(accept,dismiss);card.append(text,actions);box.appendChild(card);
   }
 }
-
 async function acceptInvite(invite,card){
   const button=card.querySelector(".accept");button.disabled=true;
   const {error}=await sb.from("room_members").insert({room_slug:invite.room_slug,user_id:me.id});
@@ -247,11 +234,10 @@ async function acceptInvite(invite,card){
   if(deleteError){card.querySelector(".inviteText").textContent="Joined; invitation could not be cleared.";return}
   await loadRooms();await loadInvites();await joinRoom(invite.room_slug);await scanUnreadRooms();
 }
-
 async function dismissInvite(invite,card){
   const button=card.querySelector(".inviteActions button:last-child");button.disabled=true;
   const {error}=await removeInvite(invite);
-  if(error){button.disabled=false;button.textContent="Could not dismiss: "+error.message;return}
+  if(error){button.disabled=false;card.querySelector(".inviteText").textContent="Could not dismiss: "+error.message;return}
   card.remove();if(!$("inviteInbox").children.length)$("inviteInbox").classList.add("hidden");
 }
 
@@ -261,13 +247,12 @@ async function loadRooms(){
   const {data:members,error:membersError}=await sb.from("room_members").select("room_slug").eq("user_id",me.id);
   if(membersError){renderSystem("Could not load your group memberships: "+membersError.message);return}
   const memberSlugs=new Set((members||[]).map(member=>member.room_slug));
-  rooms=(data||[]).filter(room=>room.is_public||memberSlugs.has(room.slug));
-  buildRooms();
-  if(!rooms.some(r=>r.slug===currentRoom)){currentRoom=rooms.some(r=>r.slug==="general")?"general":(rooms[0]?.slug||"")}
-  if(currentRoom){await joinRoom(currentRoom)}else{currentRoomInfo=null;messagesEl.innerHTML="";renderSystem("You are not in any groups yet. Accept an invitation or create a group.");}
+  rooms=(data||[]).filter(room=>room.is_public||memberSlugs.has(room.slug));buildRooms();
+  if(!rooms.some(r=>r.slug===currentRoom))currentRoom=rooms.some(r=>r.slug==="general")?"general":(rooms[0]?.slug||"");
+  if(currentRoom)await joinRoom(currentRoom);
+  else{currentRoomInfo=null;messagesEl.innerHTML="";renderSystem("You are not in any groups yet. Accept an invitation or create a group.")}
   await loadInvites();
 }
-
 function buildRooms(){
   roomsEl.innerHTML="";
   rooms.forEach(room=>{
@@ -278,169 +263,108 @@ function buildRooms(){
     button.append(pic,name,dot);button.addEventListener("click",()=>joinRoom(room.slug));roomsEl.appendChild(button);
   });
 }
-
-function updateUnreadDots(){
-  document.querySelectorAll(".unreadDot").forEach(dot=>dot.classList.toggle("hidden",!unreadRooms.has(dot.dataset.room)));
-}
-
+function updateUnreadDots(){document.querySelectorAll(".unreadDot").forEach(dot=>dot.classList.toggle("hidden",!unreadRooms.has(dot.dataset.room)))}
 async function scanUnreadRooms(){
-  if(!me||!rooms.length)return;
-  unreadRooms.clear();
+  if(!me||!rooms.length)return;unreadRooms.clear();
   await Promise.all(rooms.map(async room=>{
-    const last=lastRead[room.slug];
     let query=sb.from("messages").select("id",{count:"exact",head:true}).eq("room",room.slug);
-    if(last)query=query.gt("created_at",last);
-    const {count,error}=await query;
-    if(!error&&count>0)unreadRooms.add(room.slug);
+    if(lastRead[room.slug])query=query.gt("created_at",lastRead[room.slug]);
+    const {count,error}=await query;if(!error&&count>0)unreadRooms.add(room.slug);
   }));
-  unreadRooms.delete(currentRoom);
-  updateUnreadDots();
+  unreadRooms.delete(currentRoom);updateUnreadDots();
 }
-
 let allRoomsChannel=null;
 function subscribeToAllRooms(){
   if(allRoomsChannel)sb.removeChannel(allRoomsChannel);
   allRoomsChannel=sb.channel("all-rooms:"+me.id)
     .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages"},payload=>{
-      const message=payload.new;
-      if(!message)return;
-      if(message.user_id===me.id)return;
+      const message=payload.new;if(!message||message.user_id===me.id)return;
       if(message.room===currentRoom)markRoomRead(currentRoom);
-      else{unreadRooms.add(message.room);updateUnreadDots();}
-    })
-    .subscribe();
+      else{unreadRooms.add(message.room);updateUnreadDots()}
+    }).subscribe();
 }
-
 function markRoomRead(roomSlug){
   if(!roomSlug)return;
-  unreadRooms.delete(roomSlug);
-  lastRead[roomSlug]=new Date().toISOString();
-  saveLastRead();
-  updateUnreadDots();
+  unreadRooms.delete(roomSlug);lastRead[roomSlug]=new Date().toISOString();saveLastRead();updateUnreadDots();
 }
 
-let typingChannel=null;
-let typingReady=false;
-let typingTimeout=null;
-let typingSendAt=0;
-const typingUsers=new Map();
-const typingExpiryTimers=new Map();
-
+let typingChannel=null,typingReady=false,typingTimeout=null,typingSendAt=0;
+const typingUsers=new Map(),typingExpiryTimers=new Map();
 function renderTypingIndicator(){
   const names=[...typingUsers.values()].map(item=>item.name);
-  if(!names.length){$("typingIndicator").textContent="";return}
-  $("typingIndicator").textContent=names.length===1?`${names[0]} is typing…`:names.length===2?`${names[0]} and ${names[1]} are typing…`:`${names.length} people are typing…`;
+  $("typingIndicator").textContent=!names.length?"":names.length===1?`${names[0]} is typing…`:names.length===2?`${names[0]} and ${names[1]} are typing…`:`${names.length} people are typing…`;
 }
-
 function receiveTyping(payload){
   if(!payload||payload.user_id===me?.id)return;
-  clearTimeout(typingExpiryTimers.get(payload.user_id));
-  typingExpiryTimers.delete(payload.user_id);
-  if(!payload.isTyping){
-    typingUsers.delete(payload.user_id);
-  }else{
+  clearTimeout(typingExpiryTimers.get(payload.user_id));typingExpiryTimers.delete(payload.user_id);
+  if(!payload.isTyping)typingUsers.delete(payload.user_id);
+  else{
     typingUsers.set(payload.user_id,{name:payload.name||"Someone"});
-    typingExpiryTimers.set(payload.user_id,setTimeout(()=>{
-      typingUsers.delete(payload.user_id);
-      typingExpiryTimers.delete(payload.user_id);
-      renderTypingIndicator();
-    },4000));
+    typingExpiryTimers.set(payload.user_id,setTimeout(()=>{typingUsers.delete(payload.user_id);typingExpiryTimers.delete(payload.user_id);renderTypingIndicator()},4000));
   }
   renderTypingIndicator();
 }
-
 function sendTyping(isTyping){
-  if(!typingChannel||!typingReady||!me)return;
-  typingChannel.send({type:"broadcast",event:"typing",payload:{user_id:me.id,name:me.name,isTyping}});
+  if(typingChannel&&typingReady&&me)typingChannel.send({type:"broadcast",event:"typing",payload:{user_id:me.id,name:me.name,isTyping}});
 }
-
 async function startTypingChannel(roomSlug){
   if(typingChannel)await sb.removeChannel(typingChannel);
-  typingChannel=sb.channel("typing:"+roomSlug);
-  typingReady=false;
-  typingChannel.on("broadcast",{event:"typing"},({payload})=>receiveTyping(payload)).subscribe(status=>{
-    if(status==="SUBSCRIBED")typingReady=true;
-  });
+  typingChannel=sb.channel("typing:"+roomSlug);typingReady=false;
+  typingChannel.on("broadcast",{event:"typing"},({payload})=>receiveTyping(payload)).subscribe(status=>{if(status==="SUBSCRIBED")typingReady=true});
 }
-
 inputEl.addEventListener("input",()=>{
-  if(!inputEl.value.trim()){
-    clearTimeout(typingTimeout);
-    sendTyping(false);
-    return;
-  }
-  const now=Date.now();
-  if(now-typingSendAt>1500){typingSendAt=now;sendTyping(true)}
-  clearTimeout(typingTimeout);
-  typingTimeout=setTimeout(()=>sendTyping(false),2500);
+  if(!inputEl.value.trim()){clearTimeout(typingTimeout);sendTyping(false);return}
+  if(Date.now()-typingSendAt>1500){typingSendAt=Date.now();sendTyping(true)}
+  clearTimeout(typingTimeout);typingTimeout=setTimeout(()=>sendTyping(false),2500);
 });
 inputEl.addEventListener("blur",()=>{clearTimeout(typingTimeout);sendTyping(false)});
-$("form").addEventListener("submit",()=>{clearTimeout(typingTimeout);sendTyping(false)});
 
 let presenceChannel=null;
 const onlineUserIds=new Set();
-
 function startPresence(){
   if(presenceChannel)sb.removeChannel(presenceChannel);
-  presenceChannel=sb.channel("unmute-presence",{
-    config:{presence:{key:me.id}}
+  presenceChannel=sb.channel("unmute-presence",{config:{presence:{key:me.id}}});
+  presenceChannel.on("presence",{event:"sync"},()=>{
+    onlineUserIds.clear();Object.keys(presenceChannel.presenceState()).forEach(id=>onlineUserIds.add(id));updateUserStatus();
+  }).subscribe(async status=>{
+    if(status==="SUBSCRIBED")await presenceChannel.track({user_id:me.id,name:me.name,online_at:new Date().toISOString()});
   });
-  presenceChannel
-    .on("presence",{event:"sync"},()=>{
-      onlineUserIds.clear();
-      const state=presenceChannel.presenceState();
-      Object.keys(state).forEach(id=>onlineUserIds.add(id));
-      updateUserStatus();
-    })
-    .subscribe(async status=>{
-      if(status==="SUBSCRIBED"){
-        await presenceChannel.track({user_id:me.id,name:me.name,online_at:new Date().toISOString()});
-      }
-    });
 }
-
 async function clearPresence(){
   if(presenceChannel){await presenceChannel.untrack();sb.removeChannel(presenceChannel);presenceChannel=null}
 }
-
 async function joinRoom(roomSlug){
   if(channel){sb.removeChannel(channel);channel=null}
   const room=rooms.find(r=>r.slug===roomSlug);if(!room)return;
-  currentRoom=roomSlug;currentRoomInfo=room;seen.clear();
-  unreadRooms.delete(roomSlug);markRoomRead(roomSlug);
+  currentRoom=roomSlug;currentRoomInfo=room;seen.clear();unreadRooms.delete(roomSlug);markRoomRead(roomSlug);
   messageEls.clear();reactionRows.clear();reactionMenu.classList.add("hidden");messagesEl.innerHTML="";
   typingUsers.clear();typingExpiryTimers.forEach(timer=>clearTimeout(timer));typingExpiryTimers.clear();renderTypingIndicator();
   inputEl.placeholder=`Message #${room.name}`;$("roomTitle").textContent="# "+room.name;
-  $("inviteButton").classList.toggle("hidden",room.is_public||room.created_by!==me.id);$("groupPhotoButton").classList.toggle("hidden",room.created_by!==me.id);
-  const isDefault=DEFAULT_ROOM_SLUGS.has(room.slug);$("renameGroupButton").classList.toggle("hidden",isDefault||room.created_by!==me.id);$("leaveGroupButton").classList.toggle("hidden",isDefault||room.is_public);
+  $("inviteButton").classList.toggle("hidden",room.is_public||room.created_by!==me.id);
+  $("groupPhotoButton").classList.toggle("hidden",room.created_by!==me.id);
+  const isDefault=DEFAULT_ROOM_SLUGS.has(room.slug);
+  $("renameGroupButton").classList.toggle("hidden",isDefault||room.created_by!==me.id);
+  $("leaveGroupButton").classList.toggle("hidden",isDefault||room.is_public);
   setGroupAvatar($("groupAvatar"),room);
   [...roomsEl.children].forEach((button,i)=>button.classList.toggle("active",rooms[i]?.slug===roomSlug));
-  updateUnreadDots();
-  await startTypingChannel(roomSlug);
+  updateUnreadDots();await startTypingChannel(roomSlug);
 
   const {data,error}=await sb.from("messages").select("id,user_id,author,author_avatar_url,body,created_at").eq("room",roomSlug).order("created_at",{ascending:true}).limit(100);
-  if(error){
-    renderSystem("Could not load messages: "+error.message);
-  }else if(!data.length){
-    renderSystem(`This is the start of #${room.name}.`);
-  }else{
-    data.forEach(addMessage);
-    await loadRoomReactions(data.map(message=>message.id));
-  }
+  if(error)renderSystem("Could not load messages: "+error.message);
+  else if(!data.length)renderSystem(`This is the start of #${room.name}.`);
+  else{data.forEach(addMessage);await loadRoomReactions(data.map(message=>message.id))}
   scrollDown();
   channel=sb.channel("room:"+roomSlug)
-    .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:`room=eq.${roomSlug}`},payload=>{
-      addMessage(payload.new);scrollDown();markRoomRead(roomSlug);
-    })
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:`room=eq.${roomSlug}`},payload=>{addMessage(payload.new);scrollDown();markRoomRead(roomSlug)})
     .on("postgres_changes",{event:"*",schema:"public",table:"message_reactions"},payload=>{
-      const messageId=payload.new?.message_id||payload.old?.message_id;
-      if(messageId&&messageEls.has(messageId))refreshMessageReactions(messageId);
-    })
-    .subscribe();
+      const id=payload.new?.message_id||payload.old?.message_id;if(id&&messageEls.has(id))refreshMessageReactions(id);
+    }).subscribe();
 }
 
 function openGroupAction(action){
-  if(!currentRoomInfo)return;pendingGroupAction=action;$("groupActionErr").textContent="";$("renameGroupField").classList.toggle("hidden",action!=="rename");
+  if(!currentRoomInfo)return;
+  pendingGroupAction=action;$("groupActionErr").textContent="";
+  $("renameGroupField").classList.toggle("hidden",action!=="rename");
   if(action==="leave"){
     $("groupActionTitle").textContent="Leave this group?";
     $("groupActionText").textContent=`You will leave #${currentRoomInfo.name}. The group and its other members will stay. Someone can invite you back later.`;
@@ -468,100 +392,132 @@ $("confirmGroupAction").addEventListener("click",async()=>{
       const newName=$("renameGroupInput").value.trim();if(!newName)throw new Error("Enter a group name.");
       const {data,error}=await sb.from("chat_rooms").update({name:newName}).eq("slug",roomSlug).eq("created_by",me.id).select("slug,name,is_public,created_by,avatar_path").maybeSingle();
       if(error)throw error;if(!data)throw new Error("The group was not renamed.");
-      rooms=rooms.map(room=>room.slug===roomSlug?data:room);currentRoomInfo=data;$("roomTitle").textContent="# "+data.name;inputEl.placeholder=`Message #${data.name}`;buildRooms();
+      rooms=rooms.map(room=>room.slug===roomSlug?data:room);currentRoomInfo=data;
+      $("roomTitle").textContent="# "+data.name;inputEl.placeholder=`Message #${data.name}`;buildRooms();
       pendingGroupAction=null;$("groupActionModal").classList.add("hidden");
     }
   }catch(error){$("groupActionErr").textContent=error.message||"That action could not be completed."}
   finally{button.disabled=false}
 });
 
+$("attachButton").addEventListener("click",()=>fileInput.click());
+fileInput.addEventListener("change",()=>{
+  const list=$("pendingAttachments");list.replaceChildren();
+  for(const file of [...fileInput.files]){
+    const chip=document.createElement("div");chip.className="pendingAttachment";
+    chip.textContent=`📎 ${file.name}`;chip.title=`${file.name} (${formatFileSize(file.size)})`;list.appendChild(chip);
+  }
+});
+function formatFileSize(bytes){
+  if(bytes<1024)return `${bytes} B`;
+  if(bytes<1024*1024)return `${(bytes/1024).toFixed(1)} KB`;
+  return `${(bytes/1024/1024).toFixed(1)} MB`;
+}
+async function uploadChatFiles(files){
+  const attachments=[];
+  for(const file of files){
+    if(file.size>25*1024*1024)throw new Error(`${file.name} is too large. The limit is 25 MB per file.`);
+    const safeName=file.name.replace(/[^\w.-]/g,"_");
+    const path=`${me.id}/${crypto.randomUUID()}-${safeName}`;
+    const {error}=await sb.storage.from("chat-attachments").upload(path,file,{contentType:file.type||"application/octet-stream",upsert:false});
+    if(error)throw error;
+    const {data}=sb.storage.from("chat-attachments").getPublicUrl(path);
+    attachments.push({name:file.name,url:data.publicUrl,type:file.type||"",size:file.size});
+  }
+  return attachments;
+}
+function renderMessageContent(container,bodyText){
+  let parsed=null;
+  try{const item=JSON.parse(bodyText);if(item?.format==="unmute-attachments-v1")parsed=item}catch{}
+  if(!parsed){
+    const text=document.createElement("div");text.className="text";text.textContent=filterMessageText(bodyText);container.appendChild(text);return;
+  }
+  if(parsed.text){
+    const text=document.createElement("div");text.className="text";text.textContent=filterMessageText(parsed.text);container.appendChild(text);
+  }
+  if(!parsed.attachments?.length)return;
+  const wrap=document.createElement("div");wrap.className="messageAttachments";
+  for(const file of parsed.attachments){
+    const type=file.type||"";
+    if(type.startsWith("image/")){
+      const image=document.createElement("img");image.src=file.url;image.alt=file.name||"Shared image";image.loading="lazy";wrap.appendChild(image);
+    }else if(type.startsWith("video/")){
+      const video=document.createElement("video");video.src=file.url;video.controls=true;video.preload="metadata";video.setAttribute("aria-label",file.name||"Shared video");wrap.appendChild(video);
+    }else if(type.startsWith("audio/")){
+      const audio=document.createElement("audio");audio.src=file.url;audio.controls=true;audio.preload="metadata";wrap.appendChild(audio);
+    }else{
+      const link=document.createElement("a");link.className="attachmentLink";link.href=file.url;link.target="_blank";link.rel="noopener noreferrer";
+      link.textContent=`📎 ${file.name||"Download file"}${file.size?` (${formatFileSize(file.size)})`:""}`;wrap.appendChild(link);
+    }
+  }
+  container.appendChild(wrap);
+}
+
 $("form").addEventListener("submit",async e=>{
-  e.preventDefault();const body=filterMessageText(inputEl.value.trim());if(!body||!me)return;inputEl.value="";
-  const {error}=await sb.from("messages").insert({room:currentRoom,user_id:me.id,author:me.name,author_avatar_url:me.avatarPath,body});
-  if(error){inputEl.value=body;renderSystem("Could not send: "+error.message)}
+  e.preventDefault();
+  clearTimeout(typingTimeout);sendTyping(false);
+  const text=filterMessageText(inputEl.value.trim()),files=[...fileInput.files];
+  if((!text&&!files.length)||!me)return;
+  const button=$("send");button.disabled=true;
+  try{
+    let body=text;
+    if(files.length){
+      const attachments=await uploadChatFiles(files);
+      body=JSON.stringify({format:"unmute-attachments-v1",text,attachments});
+    }
+    const {error}=await sb.from("messages").insert({room:currentRoom,user_id:me.id,author:me.name,author_avatar_url:me.avatarPath,body});
+    if(error)throw error;
+    inputEl.value="";fileInput.value="";$("pendingAttachments").replaceChildren();
+  }catch(error){renderSystem("Could not send: "+(error.message||"Something went wrong."))}
+  finally{button.disabled=false}
 });
 
 function addMessage(m){
-  if(seen.has(m.id))return;
-  seen.add(m.id);
+  if(seen.has(m.id))return;seen.add(m.id);
   const last=messagesEl.querySelector(".msg:last-of-type");
   const grouped=last&&last.dataset.user===m.user_id&&new Date(m.created_at)-new Date(last.dataset.time)<5*60*1000;
-  const el=document.createElement("div");
-  el.className="msg"+(grouped?" grouped":"");
-  el.dataset.user=m.user_id;
-  el.dataset.time=m.created_at;
-  el.addEventListener("contextmenu",event=>openReactionMenu(event,m.id));
-  const av=document.createElement("div");
-  av.className="avatar clickable";
-  setAvatar(av,m.author,m.author_avatar_url);
+  const el=document.createElement("div");el.className="msg"+(grouped?" grouped":"");
+  el.dataset.user=m.user_id;el.dataset.time=m.created_at;el.addEventListener("contextmenu",event=>openReactionMenu(event,m.id));
+  const av=document.createElement("div");av.className="avatar clickable";setAvatar(av,m.author,m.author_avatar_url);
   av.addEventListener("click",()=>openUserProfile(m.user_id,m.author,m.author_avatar_url));
-  const body=document.createElement("div");
-  body.className="body";
+  const body=document.createElement("div");body.className="body";
   if(!grouped){
-    const head=document.createElement("div");
-    head.className="head";
-    const author=document.createElement("span");
-    author.className="author";
-    author.textContent=m.author;
+    const head=document.createElement("div");head.className="head";
+    const author=document.createElement("span");author.className="author";author.textContent=m.author;
     author.addEventListener("click",()=>openUserProfile(m.user_id,m.author,m.author_avatar_url));
-    const time=document.createElement("span");
-    time.className="time";
-    time.textContent=formatTime(m.created_at);
-    head.append(author,time);
-    body.appendChild(head);
+    const time=document.createElement("span");time.className="time";time.textContent=formatTime(m.created_at);
+    head.append(author,time);body.appendChild(head);
   }
-  const text=document.createElement("div");
-  text.className="text";
-  text.textContent=filterMessageText(m.body);
-  body.appendChild(text);
-  const reactionBar=document.createElement("div");
-  reactionBar.className="reactionBar";
-  body.appendChild(reactionBar);
-  el.append(av,body);
-  messagesEl.appendChild(el);
-  messageEls.set(m.id,reactionBar);
-  renderReactionBar(m.id);
+  renderMessageContent(body,m.body);
+  const reactionBar=document.createElement("div");reactionBar.className="reactionBar";body.appendChild(reactionBar);
+  el.append(av,body);messagesEl.appendChild(el);messageEls.set(m.id,reactionBar);renderReactionBar(m.id);
 }
-
 function renderReactionBar(messageId){
-  const bar=messageEls.get(messageId);
-  if(!bar)return;
-  bar.replaceChildren();
+  const bar=messageEls.get(messageId);if(!bar)return;bar.replaceChildren();
   const totals=new Map();
   for(const row of reactionRows.get(messageId)||[]){
-    const total=totals.get(row.emoji)||{count:0,mine:false};
-    total.count++;
-    if(row.user_id===me.id)total.mine=true;
-    totals.set(row.emoji,total);
+    const total=totals.get(row.emoji)||{count:0,mine:false};total.count++;
+    if(row.user_id===me.id)total.mine=true;totals.set(row.emoji,total);
   }
   for(const [emoji,total] of totals){
-    const button=document.createElement("button");
-    button.type="button";
-    button.className=total.mine?"active":"";
-    button.textContent=`${emoji} ${total.count}`;
-    button.setAttribute("aria-label",`${emoji}, ${total.count} reactions`);
-    button.addEventListener("click",()=>toggleReaction(messageId,emoji));
-    bar.appendChild(button);
+    const button=document.createElement("button");button.type="button";button.className=total.mine?"active":"";
+    button.textContent=`${emoji} ${total.count}`;button.setAttribute("aria-label",`${emoji}, ${total.count} reactions`);
+    button.addEventListener("click",()=>toggleReaction(messageId,emoji));bar.appendChild(button);
   }
 }
-
 async function loadRoomReactions(messageIds){
   if(!messageIds.length)return;
   const {data,error}=await sb.from("message_reactions").select("id,message_id,emoji,user_id").in("message_id",messageIds);
   if(error){renderSystem("Could not load reactions: "+error.message);return}
-  reactionRows.clear();
-  for(const messageId of messageIds)reactionRows.set(messageId,[]);
+  reactionRows.clear();for(const id of messageIds)reactionRows.set(id,[]);
   for(const row of data||[])reactionRows.get(row.message_id)?.push(row);
-  for(const messageId of messageIds)renderReactionBar(messageId);
+  for(const id of messageIds)renderReactionBar(id);
 }
-
 async function refreshMessageReactions(messageId){
   const {data,error}=await sb.from("message_reactions").select("id,message_id,emoji,user_id").eq("message_id",messageId);
   if(error){renderSystem("Could not load reactions: "+error.message);return}
-  reactionRows.set(messageId,data||[]);
-  renderReactionBar(messageId);
+  reactionRows.set(messageId,data||[]);renderReactionBar(messageId);
 }
-
 async function toggleReaction(messageId,emoji){
   const existing=(reactionRows.get(messageId)||[]).find(row=>row.user_id===me.id&&row.emoji===emoji);
   const result=existing
@@ -572,27 +528,17 @@ async function toggleReaction(messageId,emoji){
 }
 
 let openedUserId=null;
-
 async function openUserProfile(userId,name,path){
-  openedUserId=userId;
-  $("userModalName").textContent=name||"User";
-  setAvatar($("userModalAvatar"),name||"User",path);
-  $("userModalDescription").textContent="Loading…";
-  updateUserStatus();
-  $("userModal").classList.remove("hidden");
-
+  openedUserId=userId;$("userModalName").textContent=name||"User";setAvatar($("userModalAvatar"),name||"User",path);
+  $("userModalDescription").textContent="Loading…";updateUserStatus();$("userModal").classList.remove("hidden");
   const {data,error}=await sb.from("profiles").select("description").eq("id",userId).maybeSingle();
-  if(error)$("userModalDescription").textContent="Could not load this profile.";
-  else $("userModalDescription").textContent=data?.description?.trim()||"No description yet.";
+  $("userModalDescription").textContent=error?"Could not load this profile.":data?.description?.trim()||"No description yet.";
 }
-
 function updateUserStatus(){
   if(!openedUserId||$("userModal").classList.contains("hidden"))return;
-  const online=onlineUserIds.has(openedUserId);
-  $("userModalStatus").classList.toggle("online",online);
+  const online=onlineUserIds.has(openedUserId);$("userModalStatus").classList.toggle("online",online);
   $("userModalStatusText").textContent=online?"Online":"Offline";
 }
-
 $("closeUserModal").addEventListener("click",()=>{$("userModal").classList.add("hidden");openedUserId=null});
 $("userModal").addEventListener("click",event=>{if(event.target===$("userModal")){$("userModal").classList.add("hidden");openedUserId=null}});
 
@@ -602,47 +548,49 @@ function initials(name){return (name||"?").trim().split(/\s+/).map(w=>w[0]).join
 function colorFor(name){let h=0;for(const c of(name||"?"))h=(h*31+c.charCodeAt(0))%360;return `hsl(${h},55%,45%)`}
 function formatTime(iso){const d=new Date(iso),today=new Date(),sameDay=d.toDateString()===today.toDateString(),time=d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});return sameDay?`Today at ${time}`:`${d.toLocaleDateString()} ${time}`}
 function escapeHtml(value){const d=document.createElement("div");d.textContent=value;return d.innerHTML}
-
 function publicPhotoUrl(path){if(!path)return null;if(/^https?:\/\//i.test(path))return path;return sb.storage.from("profile-photos").getPublicUrl(path).data.publicUrl}
-function setAvatar(el,name,path){el.textContent="";el.style.background="";el.style.backgroundImage="";const url=publicPhotoUrl(path);if(url)el.style.backgroundImage=`url("${url}")`;else{el.textContent=initials(name);el.style.background=colorFor(name)}}
-function setGroupAvatar(el,room){el.textContent="";el.style.background="";el.style.backgroundImage="";el.style.borderRadius="50%";const url=publicPhotoUrl(room.avatar_path);if(url)el.style.backgroundImage=`url("${url}")`;else{el.textContent="#";el.style.background="#454750"}}
-
+function setAvatar(el,name,path){
+  el.textContent="";el.style.background="";el.style.backgroundImage="";
+  const url=publicPhotoUrl(path);
+  if(url)el.style.backgroundImage=`url("${url}")`;else{el.textContent=initials(name);el.style.background=colorFor(name)}
+}
+function setGroupAvatar(el,room){
+  el.textContent="";el.style.background="";el.style.backgroundImage="";el.style.borderRadius="50%";
+  const url=publicPhotoUrl(room.avatar_path);
+  if(url)el.style.backgroundImage=`url("${url}")`;else{el.textContent="#";el.style.background="#454750"}
+}
 async function loadMyProfile(){
   const {data,error}=await sb.from("profiles").select("description").eq("id",me.id).maybeSingle();
   if(!error)me.description=data?.description||me.description||"";
   $("profileDescriptionInput").value=me.description;
 }
+async function applyMyProfile(){
+  $("meName").textContent=me.name;$("profileName").value=me.name;
+  setAvatar($("meAvatar"),me.name,me.avatarPath);setAvatar($("profilePreview"),me.name,me.avatarPath);
+}
 
-async function applyMyProfile(){ $("meName").textContent=me.name;$("profileName").value=me.name;setAvatar($("meAvatar"),me.name,me.avatarPath);setAvatar($("profilePreview"),me.name,me.avatarPath)}
-
-$("profileButton").addEventListener("click",()=>{$("profileName").value=me.name;$("profileDescriptionInput").value=me.description||"";$("profileErr").textContent="";$("profileModal").classList.remove("hidden")});
+$("profileButton").addEventListener("click",()=>{
+  $("profileName").value=me.name;$("profileDescriptionInput").value=me.description||"";
+  $("profileErr").textContent="";$("profileModal").classList.remove("hidden");
+});
 $("cancelProfile").addEventListener("click",()=>{$("profileModal").classList.add("hidden")});
-
 async function uploadPhoto(file,path){
   if(file.size>2097152)throw new Error("Photo must be smaller than 2 MB.");
   const {error}=await sb.storage.from("profile-photos").upload(path,file,{contentType:file.type,upsert:true});
-  if(error)throw error;
-  return path;
+  if(error)throw error;return path;
 }
-
 $("saveProfile").addEventListener("click",async()=>{
-  const name=$("profileName").value.trim();
-  if(!name)return $("profileErr").textContent="Enter a display name.";
-  const description=$("profileDescriptionInput").value.trim();
-  $("saveProfile").disabled=true;$("profileErr").textContent="";
+  const name=$("profileName").value.trim();if(!name)return $("profileErr").textContent="Enter a display name.";
+  const description=$("profileDescriptionInput").value.trim();$("saveProfile").disabled=true;$("profileErr").textContent="";
   try{
-    let avatarPath=me.avatarPath;
-    const file=$("profilePhoto").files[0];
-    if(file){
-      const ext=file.name.split(".").pop().toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
-      avatarPath=await uploadPhoto(file,`${me.id}/profile.${ext}`);
-    }
+    let avatarPath=me.avatarPath;const file=$("profilePhoto").files[0];
+    if(file){const ext=file.name.split(".").pop().toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";avatarPath=await uploadPhoto(file,`${me.id}/profile.${ext}`)}
     const {error}=await sb.auth.updateUser({data:{username:name,avatar_path:avatarPath,description}});
     if(error)throw error;
     const {error:profileError}=await sb.from("profiles").upsert({id:me.id,description,updated_at:new Date().toISOString()},{onConflict:"id"});
     if(profileError)throw profileError;
-    me.name=name;me.avatarPath=avatarPath;me.description=description;
-    await applyMyProfile();$("profilePhoto").value="";$("profileModal").classList.add("hidden");
+    me.name=name;me.avatarPath=avatarPath;me.description=description;await applyMyProfile();
+    $("profilePhoto").value="";$("profileModal").classList.add("hidden");
   }catch(error){$("profileErr").textContent=error.message||"Could not save profile."}
   finally{$("saveProfile").disabled=false}
 });
@@ -650,21 +598,24 @@ $("saveProfile").addEventListener("click",async()=>{
 $("newRoom").addEventListener("click",()=>{$("newRoomName").value="";$("newRoomErr").textContent="";$("newRoomModal").classList.remove("hidden")});
 $("cancelNewRoom").addEventListener("click",()=>{$("newRoomModal").classList.add("hidden")});
 $("createRoom").addEventListener("click",async()=>{
-  $("createRoom").disabled=true;
-  const name=$("newRoomName").value.trim();
+  $("createRoom").disabled=true;const name=$("newRoomName").value.trim();
   if(!name){$("createRoom").disabled=false;return $("newRoomErr").textContent="Enter a room name."}
   const slug=name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$|/g,"").replace(/-+/g,"-").slice(0,40).replace(/-+$/g,"");
-  if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)){ $("createRoom").disabled=false;return $("newRoomErr").textContent="Use a group name with letters or numbers."; }
+  if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)){$("createRoom").disabled=false;return $("newRoomErr").textContent="Use a group name with letters or numbers."}
   const {error}=await sb.from("chat_rooms").insert({slug,name,is_public:false,created_by:me.id});
-  if(error){$("newRoomErr").textContent=error.message}else{
+  if(error)$("newRoomErr").textContent=error.message;
+  else{
     const {error:memberError}=await sb.from("room_members").insert({room_slug:slug,user_id:me.id});
-    if(memberError){$("newRoomErr").textContent="Group was created, but membership could not be added: "+memberError.message}
+    if(memberError)$("newRoomErr").textContent="Group was created, but membership could not be added: "+memberError.message;
     else{$("newRoomModal").classList.add("hidden");currentRoom=slug;await loadRooms();await joinRoom(slug);await scanUnreadRooms()}
   }
   $("createRoom").disabled=false;
 });
 
-$("inviteButton").addEventListener("click",()=>{if(!currentRoomInfo)return;$("inviteRoomName").textContent=currentRoomInfo.name;$("inviteEmail").value="";$("inviteErr").textContent="";$("inviteModal").classList.remove("hidden")});
+$("inviteButton").addEventListener("click",()=>{
+  if(!currentRoomInfo)return;
+  $("inviteRoomName").textContent=currentRoomInfo.name;$("inviteEmail").value="";$("inviteErr").textContent="";$("inviteModal").classList.remove("hidden");
+});
 $("cancelInvite").addEventListener("click",()=>{$("inviteModal").classList.add("hidden")});
 $("sendInvite").addEventListener("click",async()=>{
   const email=$("inviteEmail").value.trim().toLowerCase();
@@ -677,7 +628,7 @@ $("sendInvite").addEventListener("click",async()=>{
   $("sendInvite").disabled=false;
 });
 
-$("groupPhotoButton").addEventListener("click",()=>{$("groupPhotoInput").click()});
+$("groupPhotoButton").addEventListener("click",()=>$("groupPhotoInput").click());
 $("groupPhotoInput").addEventListener("change",async()=>{
   const file=$("groupPhotoInput").files[0];if(!file||!currentRoomInfo)return;
   try{
@@ -686,8 +637,7 @@ $("groupPhotoInput").addEventListener("change",async()=>{
     const path=await uploadPhoto(file,`${me.id}/groups/${currentRoom}-${Date.now()}.${ext}`);
     const {error}=await sb.from("chat_rooms").update({avatar_path:path}).eq("slug",currentRoom).eq("created_by",me.id);
     if(error)throw error;
-    currentRoomInfo.avatar_path=path;
-    rooms=rooms.map(r=>r.slug===currentRoom?{...r,avatar_path:path}:r);
+    currentRoomInfo.avatar_path=path;rooms=rooms.map(r=>r.slug===currentRoom?{...r,avatar_path:path}:r);
     setGroupAvatar($("groupAvatar"),currentRoomInfo);buildRooms();
   }catch(error){renderSystem("Could not update group photo: "+error.message)}
   finally{$("groupPhotoInput").value=""}
@@ -695,19 +645,15 @@ $("groupPhotoInput").addEventListener("change",async()=>{
 
 $("emojiButton").addEventListener("click",()=>{$("emojiPicker").classList.toggle("hidden")});
 for(const emoji of emojis){
-  const button=document.createElement("button");
-  button.type="button";button.textContent=emoji;button.setAttribute("aria-label",emoji);
+  const button=document.createElement("button");button.type="button";button.textContent=emoji;button.setAttribute("aria-label",emoji);
   button.addEventListener("click",()=>{
     const start=inputEl.selectionStart,end=inputEl.selectionEnd,value=inputEl.value;
-    inputEl.value=value.slice(0,start)+emoji+value.slice(end);
-    inputEl.focus();inputEl.setSelectionRange(start+emoji.length,start+emoji.length);
-    $("emojiPicker").classList.add("hidden");
+    inputEl.value=value.slice(0,start)+emoji+value.slice(end);inputEl.focus();
+    inputEl.setSelectionRange(start+emoji.length,start+emoji.length);$("emojiPicker").classList.add("hidden");
   });
   $("emojiPicker").appendChild(button);
 }
-document.addEventListener("click",e=>{
-  if(!$("emojiPicker").contains(e.target)&&e.target!==$("emojiButton"))$("emojiPicker").classList.add("hidden");
-});
+document.addEventListener("click",e=>{if(!$("emojiPicker").contains(e.target)&&e.target!==$("emojiButton"))$("emojiPicker").classList.add("hidden")});
 </script>
 </body>
 </html>
