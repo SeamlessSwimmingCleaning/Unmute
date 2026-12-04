@@ -172,12 +172,24 @@ for(const emoji of emojis){
 document.body.appendChild(reactionMenu);
 
 function openReactionMenu(event,messageId){
-  event.preventDefault();reactionMenu.dataset.messageId=messageId;reactionMenu.classList.remove("hidden");
+  if(event.type==="contextmenu")event.preventDefault();
+
+  reactionMenu.dataset.messageId=messageId;
+  reactionMenu.classList.remove("hidden");
+
   const margin=8;
-  reactionMenu.style.left=`${Math.max(margin,Math.min(event.clientX,window.innerWidth-reactionMenu.offsetWidth-margin))}px`;
-  reactionMenu.style.top=`${Math.max(margin,Math.min(event.clientY,window.innerHeight-reactionMenu.offsetHeight-margin))}px`;
+  const menuWidth=reactionMenu.offsetWidth;
+  const menuHeight=reactionMenu.offsetHeight;
+  reactionMenu.style.left=`${Math.max(margin,Math.min(event.clientX,window.innerWidth-menuWidth-margin))}px`;
+  reactionMenu.style.top=`${Math.max(margin,Math.min(event.clientY,window.innerHeight-menuHeight-margin))}px`;
 }
-document.addEventListener("click",event=>{if(!reactionMenu.contains(event.target))reactionMenu.classList.add("hidden")});
+
+document.addEventListener("click",event=>{
+  if(reactionMenu.contains(event.target))return;
+  // Keep the picker open when a message tap opens it.
+  if(event.target.closest?.(".msg"))return;
+  reactionMenu.classList.add("hidden");
+});
 document.addEventListener("keydown",event=>{if(event.key==="Escape")reactionMenu.classList.add("hidden")});
 
 $("switchBtn").addEventListener("click",()=>{
@@ -399,7 +411,7 @@ async function joinRoom(roomSlug){
   [...roomsEl.children].forEach((button,i)=>button.classList.toggle("active",rooms[i]?.slug===roomSlug));
   updateUnreadDots();await startTypingChannel(roomSlug);
 
-    const pageSize=100;
+  const pageSize=100;
   const data=[];
   let from=0,error=null;
 
@@ -545,7 +557,57 @@ function addMessage(m){
   const last=messagesEl.querySelector(".msg:last-of-type");
   const grouped=last&&last.dataset.user===m.user_id&&new Date(m.created_at)-new Date(last.dataset.time)<5*60*1000;
   const el=document.createElement("div");el.className="msg"+(grouped?" grouped":"");
-  el.dataset.user=m.user_id;el.dataset.time=m.created_at;el.addEventListener("contextmenu",event=>openReactionMenu(event,m.id));
+  el.dataset.user=m.user_id;
+  el.dataset.time=m.created_at;
+  el.addEventListener("contextmenu",event=>openReactionMenu(event,m.id));
+
+  let longPressTimer=null;
+  let longPressTriggered=false;
+  let pressStartX=0;
+  let pressStartY=0;
+
+  function isReactionExcludedTarget(target){
+    return target instanceof Element &&
+      target.closest(".avatar,.author,button,a,video,audio,input");
+  }
+
+  el.addEventListener("pointerdown",event=>{
+    if(event.pointerType!=="touch"||isReactionExcludedTarget(event.target))return;
+
+    pressStartX=event.clientX;
+    pressStartY=event.clientY;
+    const x=event.clientX;
+    const y=event.clientY;
+
+    clearTimeout(longPressTimer);
+    longPressTimer=setTimeout(()=>{
+      longPressTriggered=true;
+      openReactionMenu({clientX:x,clientY:y},m.id);
+      setTimeout(()=>{longPressTriggered=false},1000);
+    },550);
+  });
+
+  el.addEventListener("pointermove",event=>{
+    if(Math.abs(event.clientX-pressStartX)>10||Math.abs(event.clientY-pressStartY)>10){
+      clearTimeout(longPressTimer);
+    }
+  });
+
+  el.addEventListener("pointerup",()=>clearTimeout(longPressTimer));
+  el.addEventListener("pointercancel",()=>clearTimeout(longPressTimer));
+
+  el.addEventListener("click",event=>{
+    if(!window.matchMedia("(pointer: coarse)").matches)return;
+    if(isReactionExcludedTarget(event.target))return;
+
+    if(longPressTriggered){
+      longPressTriggered=false;
+      return;
+    }
+
+    openReactionMenu(event,m.id);
+  });
+
   const av=document.createElement("div");av.className="avatar clickable";setAvatar(av,m.author,m.author_avatar_url);
   av.addEventListener("click",()=>openUserProfile(m.user_id,m.author,m.author_avatar_url));
   const body=document.createElement("div");body.className="body";
@@ -674,7 +736,7 @@ $("cancelNewRoom").addEventListener("click",()=>{$("newRoomModal").classList.add
 $("createRoom").addEventListener("click",async()=>{
   $("createRoom").disabled=true;const name=$("newRoomName").value.trim();
   if(!name){$("createRoom").disabled=false;return $("newRoomErr").textContent="Enter a room name."}
-  const slug=name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$|/g,"").replace(/-+/g,"-").slice(0,40).replace(/-+$/g,"");
+  const slug=name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").replace(/-+/g,"-").slice(0,40).replace(/-+$/g,"");
   if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)){$("createRoom").disabled=false;return $("newRoomErr").textContent="Use a group name with letters or numbers."}
   const {error}=await sb.from("chat_rooms").insert({slug,name,is_public:false,created_by:me.id});
   if(error)$("newRoomErr").textContent=error.message;
