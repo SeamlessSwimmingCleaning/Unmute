@@ -399,7 +399,25 @@ async function joinRoom(roomSlug){
   [...roomsEl.children].forEach((button,i)=>button.classList.toggle("active",rooms[i]?.slug===roomSlug));
   updateUnreadDots();await startTypingChannel(roomSlug);
 
-  const {data,error}=await sb.from("messages").select("id,user_id,author,author_avatar_url,body,created_at").eq("room",roomSlug).order("created_at",{ascending:true}).limit(100);
+    const pageSize=100;
+  const data=[];
+  let from=0,error=null;
+
+  while(true){
+    const result=await sb.from("messages")
+      .select("id,user_id,author,author_avatar_url,body,created_at")
+      .eq("room",roomSlug)
+      .order("created_at",{ascending:true})
+      .order("id",{ascending:true})
+      .range(from,from+pageSize-1);
+
+    if(result.error){error=result.error;break}
+    const page=result.data||[];
+    data.push(...page);
+    if(page.length<pageSize)break;
+    from+=pageSize;
+  }
+
   if(error)renderSystem("Could not load messages: "+error.message);
   else if(!data.length)renderSystem(`This is the start of #${room.name}.`);
   else{data.forEach(addMessage);await loadRoomReactions(data.map(message=>message.id))}
