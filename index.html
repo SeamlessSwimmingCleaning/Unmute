@@ -64,8 +64,9 @@ button,input,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:
 .empty{color:var(--muted);text-align:center;margin:auto;font-size:14px}
 #composer{padding:0 16px 24px}
 #typingIndicator{min-height:20px;padding:0 10px 5px;color:var(--muted);font-size:13px}
-#form{display:flex;gap:8px;align-items:center;background:#383a40;border-radius:8px;padding:8px 10px}
-#input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--text);font-size:15px;padding:5px}#input::placeholder{color:var(--muted)}
+#form{display:flex;gap:8px;align-items:flex-end;background:#383a40;border-radius:8px;padding:8px 10px}
+#input{flex:1;min-width:0;min-height:32px;max-height:160px;resize:none;overflow-y:hidden;background:transparent;border:0;outline:0;color:var(--text);font-size:15px;line-height:1.375;padding:5px;white-space:pre-wrap;overflow-wrap:anywhere}
+#input::placeholder{color:var(--muted)}
 #attachButton,#emojiButton{background:transparent;color:var(--text);padding:3px 5px}
 #attachButton{font-size:24px;line-height:1}#attachButton:hover,#emojiButton:hover{color:#fff}
 #emojiButton{font-size:20px}
@@ -137,7 +138,7 @@ button,input,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:
 <button id="attachButton" type="button" aria-label="Attach files" title="Attach files">＋</button>
 <input id="fileInput" type="file" class="hidden" multiple accept="image/*,video/*,audio/mpeg,audio/mp3,.pdf,.txt,.zip" />
 <button id="emojiButton" type="button" aria-label="Add emoji">😊</button>
-<input id="input" type="text" autocomplete="off" placeholder="Message #general" maxlength="2000" />
+<textarea id="input" rows="1" autocomplete="off" placeholder="Message #general" maxlength="2000" aria-label="Message"></textarea>
 <button id="send" type="submit">Send</button>
 </form>
 <div id="pendingAttachments" class="pendingAttachments"></div>
@@ -187,24 +188,46 @@ document.body.appendChild(reactionMenu);
 
 function openReactionMenu(event,messageId){
   if(event.type==="contextmenu")event.preventDefault();
-
   reactionMenu.dataset.messageId=messageId;
   reactionMenu.classList.remove("hidden");
-
-  const margin=8;
-  const menuWidth=reactionMenu.offsetWidth;
-  const menuHeight=reactionMenu.offsetHeight;
+  const margin=8,menuWidth=reactionMenu.offsetWidth,menuHeight=reactionMenu.offsetHeight;
   reactionMenu.style.left=`${Math.max(margin,Math.min(event.clientX,window.innerWidth-menuWidth-margin))}px`;
   reactionMenu.style.top=`${Math.max(margin,Math.min(event.clientY,window.innerHeight-menuHeight-margin))}px`;
 }
 
 document.addEventListener("click",event=>{
   if(reactionMenu.contains(event.target))return;
-  // Keep the picker open when a message tap opens it.
   if(event.target.closest?.(".msg"))return;
   reactionMenu.classList.add("hidden");
 });
-document.addEventListener("keydown",event=>{if(event.key==="Escape"){reactionMenu.classList.add("hidden");$("groupMembersModal").classList.add("hidden")}});
+document.addEventListener("keydown",event=>{
+  if(event.key==="Escape"){
+    reactionMenu.classList.add("hidden");
+    $("groupMembersModal").classList.add("hidden");
+  }
+});
+
+function resizeMessageInput(){
+  inputEl.style.height="auto";
+  const height=Math.min(inputEl.scrollHeight,160);
+  inputEl.style.height=`${height}px`;
+  inputEl.style.overflowY=inputEl.scrollHeight>160?"auto":"hidden";
+}
+inputEl.addEventListener("input",resizeMessageInput);
+inputEl.addEventListener("keydown",event=>{
+  if(event.key!=="Enter"||event.isComposing)return;
+
+  const value=inputEl.value;
+  const atEnd=inputEl.selectionStart===value.length&&inputEl.selectionEnd===value.length;
+
+  // A first Enter inserts a newline. A second Enter at the end sends the message.
+  if(!event.shiftKey&&atEnd&&value.endsWith("\n")){
+    event.preventDefault();
+    inputEl.value=value.slice(0,-1);
+    resizeMessageInput();
+    $("form").requestSubmit();
+  }
+});
 
 $("switchBtn").addEventListener("click",()=>{
   signupMode=!signupMode;$("signupOnly").classList.toggle("hidden",!signupMode);
@@ -215,7 +238,7 @@ $("switchBtn").addEventListener("click",()=>{
   $("password").autocomplete=signupMode?"new-password":"current-password";$("err").textContent="";
 });
 
-$("authForm").addEventListener("submit", async e => {
+$("authForm").addEventListener("submit",async e=>{
   e.preventDefault();
   $("err").textContent="";$("authBtn").disabled=true;
   const email=$("email").value.trim(),password=$("password").value,username=$("username").value.trim();
@@ -366,10 +389,8 @@ let presenceSessionKey=null;
 function startPresence(){
   if(!me)return;
   if(presenceChannel)sb.removeChannel(presenceChannel);
-
   presenceSessionKey=`${me.id}:${crypto.randomUUID()}`;
   presenceChannel=sb.channel("unmute-presence-v2",{config:{presence:{key:presenceSessionKey}}});
-
   presenceChannel
     .on("presence",{event:"sync"},refreshOnlineUsers)
     .on("presence",{event:"join"},refreshOnlineUsers)
@@ -381,7 +402,6 @@ function startPresence(){
       }
     });
 }
-
 function refreshOnlineUsers(){
   onlineUserIds.clear();
   if(presenceChannel){
@@ -395,14 +415,12 @@ function refreshOnlineUsers(){
   }
   updateUserStatus();
 }
-
 async function clearPresence(){
   if(!presenceChannel)return;
   try{await presenceChannel.untrack()}catch{}
   await sb.removeChannel(presenceChannel);
   presenceChannel=null;presenceSessionKey=null;onlineUserIds.clear();updateUserStatus();
 }
-
 document.addEventListener("visibilitychange",()=>{
   if(document.visibilityState==="visible"&&presenceChannel&&me){
     presenceChannel.track({user_id:me.id,name:me.name,online_at:new Date().toISOString()}).then(refreshOnlineUsers);
@@ -425,25 +443,18 @@ async function joinRoom(roomSlug){
   [...roomsEl.children].forEach((button,i)=>button.classList.toggle("active",rooms[i]?.slug===roomSlug));
   updateUnreadDots();await startTypingChannel(roomSlug);
 
-  const pageSize=100;
-  const data=[];
+  const pageSize=100,data=[];
   let from=0,error=null;
-
   while(true){
     const result=await sb.from("messages")
       .select("id,user_id,author,author_avatar_url,body,created_at")
-      .eq("room",roomSlug)
-      .order("created_at",{ascending:true})
-      .order("id",{ascending:true})
+      .eq("room",roomSlug).order("created_at",{ascending:true}).order("id",{ascending:true})
       .range(from,from+pageSize-1);
-
     if(result.error){error=result.error;break}
-    const page=result.data||[];
-    data.push(...page);
+    const page=result.data||[];data.push(...page);
     if(page.length<pageSize)break;
     from+=pageSize;
   }
-
   if(error)renderSystem("Could not load messages: "+error.message);
   else if(!data.length)renderSystem(`This is the start of #${room.name}.`);
   else{data.forEach(addMessage);await loadRoomReactions(data.map(message=>message.id))}
@@ -463,26 +474,21 @@ async function openGroupMembers(){
   $("groupMembersList").replaceChildren();
   const loading=document.createElement("div");loading.className="groupMembersMessage";loading.textContent="Loading members…";$("groupMembersList").appendChild(loading);
   $("groupMembersModal").classList.remove("hidden");
-
   const {data,error}=await sb.rpc("get_room_members",{p_room_slug:roomSlug});
   if(currentRoom!==roomSlug||$("groupMembersModal").classList.contains("hidden"))return;
   const list=$("groupMembersList");list.replaceChildren();
-
   if(error){
     const message=document.createElement("div");message.className="groupMembersMessage";
     message.textContent="Could not load members. Check that the Supabase SQL function has been installed and that you have access to this room.";
     list.appendChild(message);return;
   }
-
   if(!data?.length){
     const message=document.createElement("div");message.className="groupMembersMessage";message.textContent="No members found.";
     list.appendChild(message);return;
   }
-
   for(const member of data){
     const row=document.createElement("div");row.className="groupMember";
-    const avatar=document.createElement("div");avatar.className="avatar";
-    setAvatar(avatar,member.display_name,member.avatar_path);
+    const avatar=document.createElement("div");avatar.className="avatar";setAvatar(avatar,member.display_name,member.avatar_path);
     const info=document.createElement("div");info.className="groupMemberInfo";
     const name=document.createElement("div");name.className="groupMemberName";name.textContent=member.display_name||"User";
     const email=document.createElement("div");email.className="groupMemberEmail";email.textContent=`(${member.email||"No email available"})`;
@@ -549,8 +555,7 @@ async function uploadChatFiles(files){
   const attachments=[];
   for(const file of files){
     if(file.size>25*1024*1024)throw new Error(`${file.name} is too large. The limit is 25 MB per file.`);
-    const safeName=file.name.replace(/[^\w.-]/g,"_");
-    const path=`${me.id}/${crypto.randomUUID()}-${safeName}`;
+    const safeName=file.name.replace(/[^\w.-]/g,"_"),path=`${me.id}/${crypto.randomUUID()}-${safeName}`;
     const {error}=await sb.storage.from("chat-attachments").upload(path,file,{contentType:file.type||"application/octet-stream",upsert:false});
     if(error)throw error;
     const {data}=sb.storage.from("chat-attachments").getPublicUrl(path);
@@ -599,7 +604,7 @@ $("form").addEventListener("submit",async e=>{
     }
     const {error}=await sb.from("messages").insert({room:currentRoom,user_id:me.id,author:me.name,author_avatar_url:me.avatarPath,body});
     if(error)throw error;
-    inputEl.value="";fileInput.value="";$("pendingAttachments").replaceChildren();
+    inputEl.value="";resizeMessageInput();fileInput.value="";$("pendingAttachments").replaceChildren();
   }catch(error){renderSystem("Could not send: "+(error.message||"Something went wrong."))}
   finally{button.disabled=false}
 });
@@ -608,58 +613,30 @@ function addMessage(m){
   if(seen.has(m.id))return;seen.add(m.id);
   const last=messagesEl.querySelector(".msg:last-of-type");
   const grouped=last&&last.dataset.user===m.user_id&&new Date(m.created_at)-new Date(last.dataset.time)<5*60*1000;
-  const el=document.createElement("div");el.className="msg"+(grouped?" grouped":"");
-  el.dataset.user=m.user_id;
-  el.dataset.time=m.created_at;
+  const el=document.createElement("div");el.className="msg"+(grouped?" grouped");
+  el.dataset.user=m.user_id;el.dataset.time=m.created_at;
   el.addEventListener("contextmenu",event=>openReactionMenu(event,m.id));
-
-  let longPressTimer=null;
-  let longPressTriggered=false;
-  let pressStartX=0;
-  let pressStartY=0;
-
-  function isReactionExcludedTarget(target){
-    return target instanceof Element &&
-      target.closest(".avatar,.author,button,a,video,audio,input");
-  }
-
+  let longPressTimer=null,longPressTriggered=false,pressStartX=0,pressStartY=0;
+  function isReactionExcludedTarget(target){return target instanceof Element&&target.closest(".avatar,.author,button,a,video,audio,input,textarea")}
   el.addEventListener("pointerdown",event=>{
     if(event.pointerType!=="touch"||isReactionExcludedTarget(event.target))return;
-
-    pressStartX=event.clientX;
-    pressStartY=event.clientY;
-    const x=event.clientX;
-    const y=event.clientY;
-
-    clearTimeout(longPressTimer);
+    pressStartX=event.clientX;pressStartY=event.clientY;
+    const x=event.clientX,y=event.clientY;clearTimeout(longPressTimer);
     longPressTimer=setTimeout(()=>{
-      longPressTriggered=true;
-      openReactionMenu({clientX:x,clientY:y},m.id);
+      longPressTriggered=true;openReactionMenu({clientX:x,clientY:y},m.id);
       setTimeout(()=>{longPressTriggered=false},1000);
     },550);
   });
-
   el.addEventListener("pointermove",event=>{
-    if(Math.abs(event.clientX-pressStartX)>10||Math.abs(event.clientY-pressStartY)>10){
-      clearTimeout(longPressTimer);
-    }
+    if(Math.abs(event.clientX-pressStartX)>10||Math.abs(event.clientY-pressStartY)>10)clearTimeout(longPressTimer);
   });
-
   el.addEventListener("pointerup",()=>clearTimeout(longPressTimer));
   el.addEventListener("pointercancel",()=>clearTimeout(longPressTimer));
-
   el.addEventListener("click",event=>{
-    if(!window.matchMedia("(pointer: coarse)").matches)return;
-    if(isReactionExcludedTarget(event.target))return;
-
-    if(longPressTriggered){
-      longPressTriggered=false;
-      return;
-    }
-
+    if(!window.matchMedia("(pointer: coarse)").matches||isReactionExcludedTarget(event.target))return;
+    if(longPressTriggered){longPressTriggered=false;return}
     openReactionMenu(event,m.id);
   });
-
   const av=document.createElement("div");av.className="avatar clickable";setAvatar(av,m.author,m.author_avatar_url);
   av.addEventListener("click",()=>openUserProfile(m.user_id,m.author,m.author_avatar_url));
   const body=document.createElement("div");body.className="body";
@@ -711,21 +688,15 @@ async function toggleReaction(messageId,emoji){
 
 let openedUserId=null;
 async function openUserProfile(userId,name,path){
-  openedUserId=userId;
-  $("userModalName").textContent=name||"User";
-  setAvatar($("userModalAvatar"),name||"User",path);
-  $("userModalDescription").textContent="Loading…";
-  $("userModal").classList.remove("hidden");
-  updateUserStatus();
-
+  openedUserId=userId;$("userModalName").textContent=name||"User";setAvatar($("userModalAvatar"),name||"User",path);
+  $("userModalDescription").textContent="Loading…";$("userModal").classList.remove("hidden");updateUserStatus();
   const {data,error}=await sb.from("profiles").select("description").eq("id",userId).maybeSingle();
   $("userModalDescription").textContent=error?"Could not load this profile.":data?.description?.trim()||"No description yet.";
 }
 function updateUserStatus(){
   if(!openedUserId||$("userModal").classList.contains("hidden"))return;
   const online=onlineUserIds.has(openedUserId);
-  $("userModalStatus").classList.toggle("online",online);
-  $("userModalStatusText").textContent=online?"Online":"Offline";
+  $("userModalStatus").classList.toggle("online",online);$("userModalStatusText").textContent=online?"Online":"Offline";
 }
 $("closeUserModal").addEventListener("click",()=>{$("userModal").classList.add("hidden");openedUserId=null});
 $("userModal").addEventListener("click",event=>{if(event.target===$("userModal")){$("userModal").classList.add("hidden");openedUserId=null}});
@@ -761,7 +732,7 @@ $("profileButton").addEventListener("click",()=>{
   $("profileName").value=me.name;$("profileDescriptionInput").value=me.description||"";
   $("profileErr").textContent="";$("profileModal").classList.remove("hidden");
 });
-$("cancelProfile").addEventListener("click",()=>{$("profileModal").classList.add("hidden")});
+$("cancelProfile").addEventListener("click",()=>$("profileModal").classList.add("hidden"));
 async function uploadPhoto(file,path){
   if(file.size>2097152)throw new Error("Photo must be smaller than 2 MB.");
   const {error}=await sb.storage.from("profile-photos").upload(path,file,{contentType:file.type,upsert:true});
@@ -784,7 +755,7 @@ $("saveProfile").addEventListener("click",async()=>{
 });
 
 $("newRoom").addEventListener("click",()=>{$("newRoomName").value="";$("newRoomErr").textContent="";$("newRoomModal").classList.remove("hidden")});
-$("cancelNewRoom").addEventListener("click",()=>{$("newRoomModal").classList.add("hidden")});
+$("cancelNewRoom").addEventListener("click",()=>$("newRoomModal").classList.add("hidden"));
 $("createRoom").addEventListener("click",async()=>{
   $("createRoom").disabled=true;const name=$("newRoomName").value.trim();
   if(!name){$("createRoom").disabled=false;return $("newRoomErr").textContent="Enter a room name."}
@@ -804,7 +775,7 @@ $("inviteButton").addEventListener("click",()=>{
   if(!currentRoomInfo)return;
   $("inviteRoomName").textContent=currentRoomInfo.name;$("inviteEmail").value="";$("inviteErr").textContent="";$("inviteModal").classList.remove("hidden");
 });
-$("cancelInvite").addEventListener("click",()=>{$("inviteModal").classList.add("hidden")});
+$("cancelInvite").addEventListener("click",()=>$("inviteModal").classList.add("hidden"));
 $("sendInvite").addEventListener("click",async()=>{
   const email=$("inviteEmail").value.trim().toLowerCase();
   if(!email)return $("inviteErr").textContent="Enter an email address.";
@@ -837,7 +808,7 @@ for(const emoji of emojis){
   button.addEventListener("click",()=>{
     const start=inputEl.selectionStart,end=inputEl.selectionEnd,value=inputEl.value;
     inputEl.value=value.slice(0,start)+emoji+value.slice(end);inputEl.focus();
-    inputEl.setSelectionRange(start+emoji.length,start+emoji.length);$("emojiPicker").classList.add("hidden");
+    inputEl.setSelectionRange(start+emoji.length,start+emoji.length);resizeMessageInput();$("emojiPicker").classList.add("hidden");
   });
   $("emojiPicker").appendChild(button);
 }
