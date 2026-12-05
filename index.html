@@ -613,7 +613,7 @@ function addMessage(m){
   if(seen.has(m.id))return;seen.add(m.id);
   const last=messagesEl.querySelector(".msg:last-of-type");
   const grouped=last&&last.dataset.user===m.user_id&&new Date(m.created_at)-new Date(last.dataset.time)<5*60*1000;
-  const el=document.createElement("div");el.className="msg"+(grouped?" grouped");
+  const el=document.createElement("div");el.className="msg"+(grouped?" grouped":"");
   el.dataset.user=m.user_id;el.dataset.time=m.created_at;
   el.addEventListener("contextmenu",event=>openReactionMenu(event,m.id));
   let longPressTimer=null,longPressTriggered=false,pressStartX=0,pressStartY=0;
