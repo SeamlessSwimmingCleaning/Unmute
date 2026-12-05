@@ -35,6 +35,8 @@ button,input,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:
 #topbar{height:54px;flex:0 0 54px;display:flex;align-items:center;gap:8px;padding:0 16px;box-shadow:0 1px 0 rgba(0,0,0,.2);font-weight:600}
 #groupAvatar{width:32px;height:32px;border-radius:50%;background:#454750;display:flex;align-items:center;justify-content:center;background-size:cover;background-position:center;flex:none}
 #roomTitle{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.roomTitleButton{background:transparent;color:inherit;text-align:left;padding:6px 8px;margin-left:-8px;border-radius:5px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.roomTitleButton:hover{background:#404249}
 #inviteButton,#groupPhotoButton,#renameGroupButton,#leaveGroupButton{padding:6px 10px;background:#4f545c;color:white;white-space:nowrap}
 #leaveGroupButton{background:#b23b45}
 #inviteInbox{padding:10px 16px 0;max-height:190px;overflow:auto}
@@ -91,6 +93,17 @@ button,input,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:
 .profileStatusDot{width:9px;height:9px;border-radius:50%;background:#747f8d}
 .profileStatus.online .profileStatusDot{background:#3ba55d}
 .profileDescription{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45;margin:12px 0}
+.groupMembersModal{max-height:min(80vh,620px);display:flex;flex-direction:column}
+.groupMembersModal h2{margin-bottom:4px}
+.groupMembersSubtitle{color:var(--muted);font-size:13px;margin-bottom:12px}
+#groupMembersList{overflow-y:auto;min-height:40px}
+.groupMember{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid #454750}
+.groupMember:last-child{border-bottom:0}
+.groupMember .avatar{width:42px;height:42px;flex:0 0 42px}
+.groupMemberInfo{min-width:0;display:flex;flex-direction:column;gap:3px}
+.groupMemberName{font-weight:600;color:#f2f3f5;overflow-wrap:anywhere}
+.groupMemberEmail{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.groupMembersMessage{color:var(--muted);text-align:center;padding:18px 8px}
 @media(max-width:640px){
 #sidebar{width:72px;flex:0 0 72px}
 #brand{font-size:0;padding:16px 0;justify-content:center}
@@ -115,7 +128,7 @@ button,input,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:
 <div id="sidebar"><div id="brand"><img class="brandLogo" src="./website/pixil-frame-0-3.png" alt="" /><span>Unmute</span></div><div id="rooms"></div><div id="roomActions"><button id="newRoom" type="button"><span class="label">+ New private room</span></button></div>
 <div id="me"><div class="avatar" id="meAvatar">?</div><div class="name" id="meName">…</div><button id="profileButton" type="button">Edit</button><button id="logout" type="button">Log out</button></div></div>
 
-<div id="main"><div id="topbar"><div id="groupAvatar">#</div><span id="roomTitle"># general</span>
+<div id="main"><div id="topbar"><div id="groupAvatar">#</div><button id="roomTitle" class="roomTitleButton" type="button" aria-label="Show members of this group"># general</button>
 <button id="groupPhotoButton" type="button" class="hidden">Group photo</button><input id="groupPhotoInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="hidden" />
 <button id="inviteButton" type="button" class="hidden">Invite</button><button id="renameGroupButton" type="button" class="hidden">Rename</button><button id="leaveGroupButton" type="button" class="hidden">Leave</button></div>
 <div id="inviteInbox" class="hidden" aria-live="polite"></div><div id="messages"></div>
@@ -133,6 +146,7 @@ button,input,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:
 <div id="newRoomModal" class="modalOverlay hidden"><div class="modal"><h2>New private room</h2><label for="newRoomName">Room name</label><input id="newRoomName" maxlength="40" placeholder="team-chat" /><div class="modalErr" id="newRoomErr"></div><div class="modalRow"><button class="cancel" id="cancelNewRoom" type="button">Cancel</button><button class="primary" id="createRoom" type="button">Create room</button></div></div></div>
 <div id="inviteModal" class="modalOverlay hidden"><div class="modal"><h2>Invite to <span id="inviteRoomName"></span></h2><label for="inviteEmail">Email address</label><input id="inviteEmail" type="email" placeholder="friend@example.com" /><div class="modalErr" id="inviteErr"></div><div class="modalRow"><button class="cancel" id="cancelInvite" type="button">Cancel</button><button class="primary" id="sendInvite" type="button">Invite</button></div></div></div>
 <div id="groupActionModal" class="modalOverlay hidden" role="dialog" aria-modal="true"><div class="modal"><h2 id="groupActionTitle"></h2><p id="groupActionText"></p><div id="renameGroupField" class="hidden"><label for="renameGroupInput">New group name</label><input id="renameGroupInput" maxlength="40" /></div><div class="modalErr" id="groupActionErr"></div><div class="modalRow"><button class="cancel" id="cancelGroupAction" type="button">Cancel</button><button class="danger" id="confirmGroupAction" type="button"></button></div></div></div>
+<div id="groupMembersModal" class="modalOverlay hidden" role="dialog" aria-modal="true" aria-labelledby="groupMembersTitle"><div class="modal groupMembersModal"><h2 id="groupMembersTitle">Group members</h2><div class="groupMembersSubtitle" id="groupMembersSubtitle"></div><div id="groupMembersList" aria-live="polite"></div><div class="modalRow"><button class="cancel" id="closeGroupMembers" type="button">Close</button></div></div></div>
 <div id="profileModal" class="modalOverlay hidden profileModal"><div class="modal"><h2>Edit profile</h2><div class="avatar" id="profilePreview">?</div><label for="profileName">Display name</label><input id="profileName" maxlength="24" /><label for="profilePhoto">Contact photo</label><input id="profilePhoto" type="file" accept="image/jpeg,image/png,image/webp,image/gif" /><label for="profileDescriptionInput">Description</label><textarea id="profileDescriptionInput" maxlength="300" placeholder="Tell people about yourself"></textarea><div class="modalErr" id="profileErr"></div><div class="modalRow"><button class="cancel" id="cancelProfile" type="button">Cancel</button><button class="primary" id="saveProfile" type="button">Save</button></div></div></div>
 <div id="userModal" class="modalOverlay hidden profileModal"><div class="modal"><h2 id="userModalName"></h2><div class="avatar" id="userModalAvatar">?</div><div class="profileStatus" id="userModalStatus"><span class="profileStatusDot"></span><span id="userModalStatusText">Offline</span></div><div class="profileDescription" id="userModalDescription">Loading…</div><div class="modalRow"><button class="cancel" id="closeUserModal" type="button">Close</button></div></div></div>
 
@@ -190,7 +204,7 @@ document.addEventListener("click",event=>{
   if(event.target.closest?.(".msg"))return;
   reactionMenu.classList.add("hidden");
 });
-document.addEventListener("keydown",event=>{if(event.key==="Escape")reactionMenu.classList.add("hidden")});
+document.addEventListener("keydown",event=>{if(event.key==="Escape"){reactionMenu.classList.add("hidden");$("groupMembersModal").classList.add("hidden")}});
 
 $("switchBtn").addEventListener("click",()=>{
   signupMode=!signupMode;$("signupOnly").classList.toggle("hidden",!signupMode);
@@ -440,6 +454,44 @@ async function joinRoom(roomSlug){
       const id=payload.new?.message_id||payload.old?.message_id;if(id&&messageEls.has(id))refreshMessageReactions(id);
     }).subscribe();
 }
+
+async function openGroupMembers(){
+  if(!currentRoomInfo)return;
+  const roomSlug=currentRoom;
+  $("groupMembersTitle").textContent=`Members of #${currentRoomInfo.name}`;
+  $("groupMembersSubtitle").textContent="Group members can see each other's email addresses.";
+  $("groupMembersList").replaceChildren();
+  const loading=document.createElement("div");loading.className="groupMembersMessage";loading.textContent="Loading members…";$("groupMembersList").appendChild(loading);
+  $("groupMembersModal").classList.remove("hidden");
+
+  const {data,error}=await sb.rpc("get_room_members",{p_room_slug:roomSlug});
+  if(currentRoom!==roomSlug||$("groupMembersModal").classList.contains("hidden"))return;
+  const list=$("groupMembersList");list.replaceChildren();
+
+  if(error){
+    const message=document.createElement("div");message.className="groupMembersMessage";
+    message.textContent="Could not load members. Check that the Supabase SQL function has been installed and that you have access to this room.";
+    list.appendChild(message);return;
+  }
+
+  if(!data?.length){
+    const message=document.createElement("div");message.className="groupMembersMessage";message.textContent="No members found.";
+    list.appendChild(message);return;
+  }
+
+  for(const member of data){
+    const row=document.createElement("div");row.className="groupMember";
+    const avatar=document.createElement("div");avatar.className="avatar";
+    setAvatar(avatar,member.display_name,member.avatar_path);
+    const info=document.createElement("div");info.className="groupMemberInfo";
+    const name=document.createElement("div");name.className="groupMemberName";name.textContent=member.display_name||"User";
+    const email=document.createElement("div");email.className="groupMemberEmail";email.textContent=`(${member.email||"No email available"})`;
+    info.append(name,email);row.append(avatar,info);list.appendChild(row);
+  }
+}
+$("roomTitle").addEventListener("click",openGroupMembers);
+$("closeGroupMembers").addEventListener("click",()=>$("groupMembersModal").classList.add("hidden"));
+$("groupMembersModal").addEventListener("click",event=>{if(event.target===$("groupMembersModal"))$("groupMembersModal").classList.add("hidden")});
 
 function openGroupAction(action){
   if(!currentRoomInfo)return;
