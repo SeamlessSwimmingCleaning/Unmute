@@ -44,7 +44,16 @@ button,input,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:
 .inviteText{flex:1;min-width:0}.inviteText strong{color:#fff}
 .inviteActions{display:flex;gap:6px}.inviteActions button{padding:6px 9px;color:white;background:#4f545c}.inviteActions .accept{background:var(--accent)}
 #messages{flex:1;overflow-y:auto;padding:16px 16px 8px;display:flex;flex-direction:column;gap:2px}
-.msg{display:flex;gap:12px;padding:6px 8px;border-radius:4px}.msg:hover{background:rgba(0,0,0,.06)}.msg.grouped{margin-top:-4px}
+.msg{position:relative;overflow:hidden;display:flex;gap:12px;padding:6px 8px;border-radius:4px;touch-action:pan-y}
+.msg:hover{background:rgba(0,0,0,.06)}.msg.grouped{margin-top:-4px}
+.msgMain{display:flex;gap:12px;width:100%;min-width:0;transition:transform .18s ease}
+.msg.is-delete-revealed .msgMain{transform:translateX(-58px)}
+.messageDeleteButton{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:42px;height:42px;display:flex;align-items:center;justify-content:center;background:#b23b45;color:white;opacity:0;pointer-events:none;transition:opacity .15s ease;border-radius:8px}
+.messageDeleteButton:hover{background:#d33b45}
+.messageDeleteButton:focus-visible,.msg.is-delete-revealed .messageDeleteButton{opacity:1;pointer-events:auto}
+.messageDeleteButton:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.messageDeleteButton:disabled{opacity:.55;cursor:wait}
+.messageDeleteButton svg{width:20px;height:20px;fill:currentColor}
 .avatar{width:40px;height:40px;flex:0 0 40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:15px;color:#fff;user-select:none;background-size:cover;background-position:center;position:relative}
 .avatar.clickable{cursor:pointer}.avatar.clickable:hover{filter:brightness(1.1)}
 .msg.grouped .avatar{visibility:hidden;height:0}.body{min-width:0;flex:1}.head{display:flex;align-items:baseline;gap:8px;margin-bottom:2px}
@@ -160,7 +169,7 @@ const messagesEl=$("messages"),roomsEl=$("rooms"),inputEl=$("input"),fileInput=$
 
 let me=null,currentRoom="general",channel=null,seen=new Set(),rooms=[];
 let currentRoomInfo=null,signupMode=false,pendingGroupAction=null;
-const messageEls=new Map(),reactionRows=new Map(),unreadRooms=new Set();
+const messageEls=new Map(),messageNodes=new Map(),reactionRows=new Map(),unreadRooms=new Set();
 const DEFAULT_ROOM_SLUGS=new Set(["general","announcements","random"]);
 const lastReadKey=()=>`unmute-last-read:${me?.id||"guest"}`;
 let lastRead={};
@@ -431,7 +440,7 @@ async function joinRoom(roomSlug){
   if(channel){sb.removeChannel(channel);channel=null}
   const room=rooms.find(r=>r.slug===roomSlug);if(!room)return;
   currentRoom=roomSlug;currentRoomInfo=room;seen.clear();unreadRooms.delete(roomSlug);markRoomRead(roomSlug);
-  messageEls.clear();reactionRows.clear();reactionMenu.classList.add("hidden");messagesEl.innerHTML="";
+  messageEls.clear();messageNodes.clear();reactionRows.clear();reactionMenu.classList.add("hidden");messagesEl.innerHTML="";
   typingUsers.clear();typingExpiryTimers.forEach(timer=>clearTimeout(timer));typingExpiryTimers.clear();renderTypingIndicator();
   inputEl.placeholder=`Message #${room.name}`;$("roomTitle").textContent="# "+room.name;
   $("inviteButton").classList.toggle("hidden",room.is_public||room.created_by!==me.id);
@@ -461,6 +470,7 @@ async function joinRoom(roomSlug){
   scrollDown();
   channel=sb.channel("room:"+roomSlug)
     .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:`room=eq.${roomSlug}`},payload=>{addMessage(payload.new);scrollDown();markRoomRead(roomSlug)})
+    .on("postgres_changes",{event:"DELETE",schema:"public",table:"messages",filter:`room=eq.${roomSlug}`},payload=>removeMessageFromUI(payload.old?.id))
     .on("postgres_changes",{event:"*",schema:"public",table:"message_reactions"},payload=>{
       const id=payload.new?.message_id||payload.old?.message_id;if(id&&messageEls.has(id))refreshMessageReactions(id);
     }).subscribe();
@@ -609,34 +619,74 @@ $("form").addEventListener("submit",async e=>{
   finally{button.disabled=false}
 });
 
+function removeMessageFromUI(messageId){
+  if(!messageId)return;
+  messageNodes.get(messageId)?.remove();
+  messageNodes.delete(messageId);messageEls.delete(messageId);reactionRows.delete(messageId);
+}
+async function deleteMessage(messageId,button){
+  const messageNode=messageNodes.get(messageId);
+  if(!messageNode||messageNode.dataset.user!==me?.id)return;
+  if(!window.confirm("Delete this message? This cannot be undone."))return;
+  const roomSlug=currentRoom;
+  button.disabled=true;
+  try{
+    const {data,error}=await sb.from("messages")
+      .delete()
+      .eq("id",messageId)
+      .eq("room",roomSlug)
+      .eq("user_id",me.id)
+      .select("id")
+      .maybeSingle();
+    if(error)throw error;
+    if(!data)throw new Error("The message could not be deleted. You may not have permission.");
+    removeMessageFromUI(messageId);
+  }catch(error){
+    button.disabled=false;
+    renderSystem("Could not delete message: "+(error.message||"Something went wrong."));
+  }
+}
+
 function addMessage(m){
   if(seen.has(m.id))return;seen.add(m.id);
   const last=messagesEl.querySelector(".msg:last-of-type");
   const grouped=last&&last.dataset.user===m.user_id&&new Date(m.created_at)-new Date(last.dataset.time)<5*60*1000;
   const el=document.createElement("div");el.className="msg"+(grouped?" grouped":"");
-  el.dataset.user=m.user_id;el.dataset.time=m.created_at;
+  el.dataset.user=m.user_id;el.dataset.time=m.created_at;el.dataset.messageId=m.id;
   el.addEventListener("contextmenu",event=>openReactionMenu(event,m.id));
-  let longPressTimer=null,longPressTriggered=false,pressStartX=0,pressStartY=0;
+  let longPressTimer=null,longPressTriggered=false,pressStartX=0,pressStartY=0,suppressClick=false;
   function isReactionExcludedTarget(target){return target instanceof Element&&target.closest(".avatar,.author,button,a,video,audio,input,textarea")}
   el.addEventListener("pointerdown",event=>{
-    if(event.pointerType!=="touch"||isReactionExcludedTarget(event.target))return;
+    if(isReactionExcludedTarget(event.target))return;
     pressStartX=event.clientX;pressStartY=event.clientY;
-    const x=event.clientX,y=event.clientY;clearTimeout(longPressTimer);
-    longPressTimer=setTimeout(()=>{
-      longPressTriggered=true;openReactionMenu({clientX:x,clientY:y},m.id);
-      setTimeout(()=>{longPressTriggered=false},1000);
-    },550);
+    if(event.pointerType==="touch"){
+      const x=event.clientX,y=event.clientY;clearTimeout(longPressTimer);
+      longPressTimer=setTimeout(()=>{
+        longPressTriggered=true;openReactionMenu({clientX:x,clientY:y},m.id);
+        setTimeout(()=>{longPressTriggered=false},1000);
+      },550);
+    }
   });
   el.addEventListener("pointermove",event=>{
-    if(Math.abs(event.clientX-pressStartX)>10||Math.abs(event.clientY-pressStartY)>10)clearTimeout(longPressTimer);
+    const deltaX=event.clientX-pressStartX,deltaY=event.clientY-pressStartY;
+    if(Math.abs(deltaX)>10||Math.abs(deltaY)>10)clearTimeout(longPressTimer);
+    if(Math.abs(deltaX)>Math.abs(deltaY)&&deltaX<-45&&m.user_id===me?.id){
+      el.classList.add("is-delete-revealed");suppressClick=true;
+      event.preventDefault();
+    }else if(Math.abs(deltaX)>Math.abs(deltaY)&&deltaX>45&&el.classList.contains("is-delete-revealed")){
+      el.classList.remove("is-delete-revealed");suppressClick=true;
+      event.preventDefault();
+    }
   });
   el.addEventListener("pointerup",()=>clearTimeout(longPressTimer));
   el.addEventListener("pointercancel",()=>clearTimeout(longPressTimer));
   el.addEventListener("click",event=>{
+    if(suppressClick){event.preventDefault();event.stopPropagation();suppressClick=false;return}
     if(!window.matchMedia("(pointer: coarse)").matches||isReactionExcludedTarget(event.target))return;
     if(longPressTriggered){longPressTriggered=false;return}
     openReactionMenu(event,m.id);
   });
+  const main=document.createElement("div");main.className="msgMain";
   const av=document.createElement("div");av.className="avatar clickable";setAvatar(av,m.author,m.author_avatar_url);
   av.addEventListener("click",()=>openUserProfile(m.user_id,m.author,m.author_avatar_url));
   const body=document.createElement("div");body.className="body";
@@ -649,7 +699,15 @@ function addMessage(m){
   }
   renderMessageContent(body,m.body);
   const reactionBar=document.createElement("div");reactionBar.className="reactionBar";body.appendChild(reactionBar);
-  el.append(av,body);messagesEl.appendChild(el);messageEls.set(m.id,reactionBar);renderReactionBar(m.id);
+  main.append(av,body);el.appendChild(main);
+  if(m.user_id===me?.id){
+    const deleteButton=document.createElement("button");deleteButton.type="button";deleteButton.className="messageDeleteButton";
+    deleteButton.setAttribute("aria-label","Delete your message");deleteButton.title="Delete message";
+    deleteButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l1 2h5v2H3V5h5l1-2zm-3 6h12l-1 12H7L6 9zm3 2v8h2v-8H9zm4 0v8h2v-8h-2z"/></svg>';
+    deleteButton.addEventListener("click",()=>deleteMessage(m.id,deleteButton));
+    el.appendChild(deleteButton);
+  }
+  messagesEl.appendChild(el);messageEls.set(m.id,reactionBar);messageNodes.set(m.id,el);renderReactionBar(m.id);
 }
 function renderReactionBar(messageId){
   const bar=messageEls.get(messageId);if(!bar)return;bar.replaceChildren();
