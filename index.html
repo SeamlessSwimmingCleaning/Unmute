@@ -1,4 +1,4 @@
- <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
@@ -45,6 +45,10 @@ button,input,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:
 .inviteActions{display:flex;gap:6px}.inviteActions button{padding:6px 9px;color:white;background:#4f545c}.inviteActions .accept{background:var(--accent)}
 #messages{flex:1;overflow-y:auto;padding:16px 16px 8px;display:flex;flex-direction:column;gap:2px}
 .msg{display:flex;gap:12px;padding:6px 8px;border-radius:4px}.msg:hover{background:rgba(0,0,0,.06)}.msg.grouped{margin-top:-4px}
+.msgDeleteButton{flex:none;align-self:center;min-width:38px;min-height:38px;padding:6px;border-radius:6px;background:#b23b45;color:#fff;font-size:19px;line-height:1;opacity:0;pointer-events:none;transition:opacity .15s ease}
+.msg:hover .msgDeleteButton,.msg:focus-within .msgDeleteButton,.msg.delete-revealed .msgDeleteButton{opacity:1;pointer-events:auto}
+.msgDeleteButton:hover{background:#d13b45}
+.msgDeleteButton:disabled{opacity:.5;cursor:wait}
 .avatar{width:40px;height:40px;flex:0 0 40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:15px;color:#fff;user-select:none;background-size:cover;background-position:center;position:relative}
 .avatar.clickable{cursor:pointer}.avatar.clickable:hover{filter:brightness(1.1)}
 .msg.grouped .avatar{visibility:hidden;height:0}.body{min-width:0;flex:1}.head{display:flex;align-items:baseline;gap:8px;margin-bottom:2px}
@@ -461,6 +465,10 @@ async function joinRoom(roomSlug){
   scrollDown();
   channel=sb.channel("room:"+roomSlug)
     .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:`room=eq.${roomSlug}`},payload=>{addMessage(payload.new);scrollDown();markRoomRead(roomSlug)})
+    .on("postgres_changes",{event:"DELETE",schema:"public",table:"messages"},payload=>{
+      const id=payload.old?.id;
+      if(id&&messageEls.has(id))removeMessageFromView(id);
+    })
     .on("postgres_changes",{event:"*",schema:"public",table:"message_reactions"},payload=>{
       const id=payload.new?.message_id||payload.old?.message_id;if(id&&messageEls.has(id))refreshMessageReactions(id);
     }).subscribe();
@@ -609,6 +617,14 @@ $("form").addEventListener("submit",async e=>{
   finally{button.disabled=false}
 });
 
+function removeMessageFromView(messageId){
+  const reactionBar=messageEls.get(messageId);
+  const messageEl=reactionBar?.closest(".msg");
+  if(messageEl)messageEl.remove();
+  messageEls.delete(messageId);
+  reactionRows.delete(messageId);
+}
+
 function addMessage(m){
   if(seen.has(m.id))return;seen.add(m.id);
   const last=messagesEl.querySelector(".msg:last-of-type");
@@ -617,8 +633,12 @@ function addMessage(m){
   el.dataset.user=m.user_id;el.dataset.time=m.created_at;
   el.addEventListener("contextmenu",event=>openReactionMenu(event,m.id));
   let longPressTimer=null,longPressTriggered=false,pressStartX=0,pressStartY=0;
+  let swipeStart=null;
   function isReactionExcludedTarget(target){return target instanceof Element&&target.closest(".avatar,.author,button,a,video,audio,input,textarea")}
   el.addEventListener("pointerdown",event=>{
+    if(m.user_id===me?.id&&event.isPrimary&&!isReactionExcludedTarget(event.target)){
+      swipeStart={x:event.clientX,y:event.clientY};
+    }
     if(event.pointerType!=="touch"||isReactionExcludedTarget(event.target))return;
     pressStartX=event.clientX;pressStartY=event.clientY;
     const x=event.clientX,y=event.clientY;clearTimeout(longPressTimer);
@@ -630,8 +650,14 @@ function addMessage(m){
   el.addEventListener("pointermove",event=>{
     if(Math.abs(event.clientX-pressStartX)>10||Math.abs(event.clientY-pressStartY)>10)clearTimeout(longPressTimer);
   });
-  el.addEventListener("pointerup",()=>clearTimeout(longPressTimer));
-  el.addEventListener("pointercancel",()=>clearTimeout(longPressTimer));
+  el.addEventListener("pointerup",event=>{
+    clearTimeout(longPressTimer);
+    if(!swipeStart)return;
+    const dx=event.clientX-swipeStart.x,dy=event.clientY-swipeStart.y;
+    swipeStart=null;
+    if(dx<-60&&Math.abs(dy)<50)el.classList.add("delete-revealed");
+  });
+  el.addEventListener("pointercancel",()=>{clearTimeout(longPressTimer);swipeStart=null});
   el.addEventListener("click",event=>{
     if(!window.matchMedia("(pointer: coarse)").matches||isReactionExcludedTarget(event.target))return;
     if(longPressTriggered){longPressTriggered=false;return}
@@ -649,7 +675,36 @@ function addMessage(m){
   }
   renderMessageContent(body,m.body);
   const reactionBar=document.createElement("div");reactionBar.className="reactionBar";body.appendChild(reactionBar);
-  el.append(av,body);messagesEl.appendChild(el);messageEls.set(m.id,reactionBar);renderReactionBar(m.id);
+  el.append(av,body);
+
+  if(m.user_id===me?.id){
+    const deleteButton=document.createElement("button");
+    deleteButton.type="button";
+    deleteButton.className="msgDeleteButton";
+    deleteButton.textContent="🗑";
+    deleteButton.setAttribute("aria-label","Delete your message");
+    deleteButton.title="Delete message";
+    deleteButton.addEventListener("click",async event=>{
+      event.stopPropagation();
+      if(!window.confirm("Delete this message? This cannot be undone."))return;
+      deleteButton.disabled=true;
+      const {data,error}=await sb.from("messages")
+        .delete()
+        .eq("id",m.id)
+        .eq("user_id",me.id)
+        .select("id")
+        .maybeSingle();
+      if(error||!data){
+        deleteButton.disabled=false;
+        renderSystem("Could not delete the message: "+(error?.message||"You may not have permission."));
+        return;
+      }
+      removeMessageFromView(m.id);
+    });
+    el.appendChild(deleteButton);
+  }
+
+  messagesEl.appendChild(el);messageEls.set(m.id,reactionBar);renderReactionBar(m.id);
 }
 function renderReactionBar(messageId){
   const bar=messageEls.get(messageId);if(!bar)return;bar.replaceChildren();
