@@ -46,11 +46,11 @@ button,input,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:
 #messages{flex:1;overflow-y:auto;padding:16px 16px 8px;display:flex;flex-direction:column;gap:2px}
 .msg{position:relative;overflow:hidden;display:flex;gap:12px;padding:6px 8px;border-radius:4px;touch-action:pan-y}
 .msg:hover{background:rgba(0,0,0,.06)}.msg.grouped{margin-top:-4px}
-.msgMain{display:flex;gap:12px;width:100%;min-width:0;transition:transform .18s ease}
+.msgMain{display:flex;gap:12px;flex:1;min-width:0;transition:transform .18s ease}
 .msg.is-delete-revealed .msgMain{transform:translateX(-58px)}
 .messageDeleteButton{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:42px;height:42px;display:flex;align-items:center;justify-content:center;background:#b23b45;color:white;opacity:0;pointer-events:none;transition:opacity .15s ease;border-radius:8px}
 .messageDeleteButton:hover{background:#d33b45}
-.messageDeleteButton:focus-visible,.msg.is-delete-revealed .messageDeleteButton{opacity:1;pointer-events:auto}
+.msg:hover .messageDeleteButton,.messageDeleteButton:focus-visible,.msg.is-delete-revealed .messageDeleteButton{opacity:1;pointer-events:auto}
 .messageDeleteButton:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .messageDeleteButton:disabled{opacity:.55;cursor:wait}
 .messageDeleteButton svg{width:20px;height:20px;fill:currentColor}
