@@ -13,7 +13,7 @@
 :root{--bg:#1e1f22;--panel:#2b2d31;--panel2:#313338;--text:#dbdee1;--muted:#949ba4;--accent:#5865f2;--accent-h:#4752c4;--border:#1f2023}
 *{box-sizing:border-box}html,body{height:100%;margin:0}
 body{font-family:"gg sans",Whitney,"Segoe UI",Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);display:flex;overflow:hidden}
-button,input,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:4px}
+button,input,textarea,select{font:inherit}button{cursor:pointer;border:0;border-radius:4px}
 #sidebar{width:240px;flex:0 0 240px;background:var(--panel);display:flex;flex-direction:column;border-right:1px solid var(--border)}
 #brand{display:flex;align-items:center;gap:8px;padding:16px;font-weight:700;font-size:16px;letter-spacing:.3px;box-shadow:0 1px 0 rgba(0,0,0,.2)}
 .brandLogo{width:22px;height:22px;flex:none}
@@ -37,9 +37,9 @@ button,input,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:
 #roomTitle{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .roomTitleButton{background:transparent;color:inherit;text-align:left;padding:6px 8px;margin-left:-8px;border-radius:5px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .roomTitleButton:hover{background:#404249}
-#inviteButton,#groupPhotoButton,#renameGroupButton,#leaveGroupButton,#enableNotifications{padding:6px 10px;background:#4f545c;color:white;white-space:nowrap}
-#enableNotifications:hover{background:#626872}
-#enableNotifications:disabled{opacity:.5;cursor:wait}
+#inviteButton,#groupPhotoButton,#renameGroupButton,#leaveGroupButton,#enableNotifications,#notificationSoundButton{padding:6px 10px;background:#4f545c;color:white;white-space:nowrap}
+#enableNotifications:hover,#notificationSoundButton:hover{background:#626872}
+#enableNotifications:disabled,#notificationSoundButton:disabled{opacity:.5;cursor:wait}
 #leaveGroupButton{background:#b23b45}
 #inviteInbox{padding:10px 16px 0;max-height:190px;overflow:auto}
 .inviteCard{display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:7px;background:#25262a;border:1px solid #454750;border-radius:8px}
@@ -47,11 +47,11 @@ button,input,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:
 .inviteActions{display:flex;gap:6px}.inviteActions button{padding:6px 9px;color:white;background:#4f545c}.inviteActions .accept{background:var(--accent)}
 #messages{flex:1;overflow-y:auto;padding:16px 16px 8px;display:flex;flex-direction:column;gap:2px}
 .msg{display:flex;gap:12px;padding:6px 8px;border-radius:4px}.msg:hover{background:rgba(0,0,0,.06)}.msg.grouped{margin-top:-4px}
-.msgDeleteButton{flex:none;align-self:center;min-width:38px;min-height:38px;padding:6px;border-radius:6px;background:#b23b45;color:#fff;font-size:19px;line-height:1;opacity:0;pointer-events:none;transition:opacity .15s ease}
+.msgDeleteButton{flex:none;align-self:center;min-width:38px;min-height:38px;padding:6px;border-radius:6px;background:#b23b45;color:#fff;font-size:19px;line-height:1;opacity:0;pointer-events:none;transition:.15s}
 .msg:hover .msgDeleteButton,.msg:focus-within .msgDeleteButton,.msg.delete-revealed .msgDeleteButton{opacity:1;pointer-events:auto}
 .msgDeleteButton:hover{background:#d13b45}
 .msgDeleteButton:disabled{opacity:.5;cursor:wait}
-.avatar{width:40px;height:40px;flex:0 0 40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:15px;color:#fff;user-select:none;background-size:cover;background-position:center;position:relative}
+.avatar{width:40px;height:40px;flex:0 0 40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:15px;color:#fff;user-select:none;background-size:cover;background-position:center}
 .avatar.clickable{cursor:pointer}.avatar.clickable:hover{filter:brightness(1.1)}
 .msg.grouped .avatar{visibility:hidden;height:0}.body{min-width:0;flex:1}.head{display:flex;align-items:baseline;gap:8px;margin-bottom:2px}
 .author{font-weight:600;color:#f2f3f5;cursor:pointer}.author:hover{text-decoration:underline}
@@ -75,7 +75,7 @@ button,input,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:
 #composer{position:relative;padding:0 16px 24px}
 #typingIndicator{min-height:20px;padding:0 10px 5px;color:var(--muted);font-size:13px}
 #form{display:flex;gap:8px;align-items:flex-end;background:#383a40;border-radius:8px;padding:8px 10px}
-#input{flex:1;min-width:0;min-height:32px;max-height:160px;resize:none;overflow-y:hidden;background:transparent;border:0;outline:0;color:var(--text);font-size:15px;line-height:1.375;padding:5px;white-space:pre-wrap;overflow-wrap:anywhere}
+#input{flex:1;min-width:0;min-height:32px;max-height:160px;resize:none;overflow-y:hidden;background:transparent;border:0;outline:0;color:var(--text);font-size:15px;line-height:1.375;padding:5px;white-space:pre-wrap}
 #input::placeholder{color:var(--muted)}
 #attachButton,#emojiButton{background:transparent;color:var(--text);padding:3px 5px}
 #attachButton{font-size:24px;line-height:1}#attachButton:hover,#emojiButton:hover{color:#fff}
@@ -118,6 +118,11 @@ button,input,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:
 .groupMemberName{font-weight:600;color:#f2f3f5;overflow-wrap:anywhere}
 .groupMemberEmail{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
 .groupMembersMessage{color:var(--muted);text-align:center;padding:18px 8px}
+.soundList{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.soundOption{width:100%;display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:#1e1f22;color:var(--text);border:1px solid #454750;text-align:left}
+.soundOption:hover{background:#35373c}.soundOption.active{border-color:var(--accent);background:#343a69}
+.soundName{font-weight:600}.soundPreview{color:var(--muted);font-size:18px}
+#notificationSoundSelect{width:100%;padding:10px;border-radius:4px;border:1px solid #1f2023;background:#1e1f22;color:var(--text);outline:0}
 @media(max-width:640px){
 #sidebar{width:72px;flex:0 0 72px}
 #brand{font-size:0;padding:16px 0;justify-content:center}
@@ -127,7 +132,7 @@ button,input,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:
 #me .name,#profileButton,#logout,#roomActions .label{display:none}#me{justify-content:center}#roomActions{padding:8px 4px}
 #newRoom{font-size:0;padding:10px 0}#newRoom:after{content:"+";font-size:18px}
 .inviteCard{align-items:flex-start;flex-wrap:wrap}.inviteText{flex-basis:100%}.inviteActions{margin-left:auto}
-#topbar{gap:5px;padding:0 8px}#inviteButton,#groupPhotoButton,#renameGroupButton,#leaveGroupButton,#enableNotifications{font-size:11px;padding:6px}
+#topbar{gap:5px;padding:0 8px}#inviteButton,#groupPhotoButton,#renameGroupButton,#leaveGroupButton,#enableNotifications,#notificationSoundButton{font-size:11px;padding:6px}
 }
 </style>
 </head>
@@ -139,10 +144,11 @@ button,input,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:
 <button class="primary" id="authBtn" type="submit">Log In</button></form><div id="err"></div>
 <div class="switch"><span id="switchText">Need an account?</span><button id="switchBtn" type="button">Register</button></div></div></div>
 
-<div id="sidebar"><div id="brand"><img class="brandLogo" src="./website/pixil-frame-0-3.png" alt="" /><span>Unmute</span></div><div id="rooms"></div><div id="roomActions"><button id="newRoom" type="button"><span class="label">+ New private room</span></button></div>
+<div id="sidebar"><div id="brand"><img class="brandLogo" src="./website/pixil-frame-0-3.png" alt="" /><span>Unmute</span></div><div id="rooms"></div><div id="roomActions"><button id="newRoom" type="button"><span class="label">New private room</span></button></div>
 <div id="me"><div class="avatar" id="meAvatar">?</div><div class="name" id="meName">…</div><button id="profileButton" type="button">Edit</button><button id="logout" type="button">Log out</button></div></div>
 
 <div id="main"><div id="topbar"><div id="groupAvatar">#</div><button id="roomTitle" class="roomTitleButton" type="button" aria-label="Show members of this group"># general</button>
+<button id="notificationSoundButton" type="button" title="Choose notification sound">♪ Sound</button>
 <button id="enableNotifications" type="button" title="Turn notifications on or off">🔔 Notifications</button>
 <button id="groupPhotoButton" type="button" class="hidden">Group photo</button><input id="groupPhotoInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="hidden" />
 <button id="inviteButton" type="button" class="hidden">Invite</button><button id="renameGroupButton" type="button" class="hidden">Rename</button><button id="leaveGroupButton" type="button" class="hidden">Leave</button></div>
@@ -162,12 +168,23 @@ button,input,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:
 <div id="pendingAttachments" class="pendingAttachments"></div>
 <div id="emojiPicker" class="hidden"></div></div></div>
 
-<div id="newRoomModal" class="modalOverlay hidden"><div class="modal"><h2>New private room</h2><label for="newRoomName">Room name</label><input id="newRoomName" maxlength="40" placeholder="team-chat" /><div class="modalErr" id="newRoomErr"></div><div class="modalRow"><button class="cancel" id="cancelNewRoom" type="button">Cancel</button><button class="primary" id="createRoom" type="button">Create room</button></div></div></div>
-<div id="inviteModal" class="modalOverlay hidden"><div class="modal"><h2>Invite to <span id="inviteRoomName"></span></h2><label for="inviteEmail">Email address</label><input id="inviteEmail" type="email" placeholder="friend@example.com" /><div class="modalErr" id="inviteErr"></div><div class="modalRow"><button class="cancel" id="cancelInvite" type="button">Cancel</button><button class="primary" id="sendInvite" type="button">Invite</button></div></div></div>
-<div id="groupActionModal" class="modalOverlay hidden" role="dialog" aria-modal="true"><div class="modal"><h2 id="groupActionTitle"></h2><p id="groupActionText"></p><div id="renameGroupField" class="hidden"><label for="renameGroupInput">New group name</label><input id="renameGroupInput" maxlength="40" /></div><div class="modalErr" id="groupActionErr"></div><div class="modalRow"><button class="cancel" id="cancelGroupAction" type="button">Cancel</button><button class="danger" id="confirmGroupAction" type="button"></button></div></div></div>
-<div id="groupMembersModal" class="modalOverlay hidden" role="dialog" aria-modal="true" aria-labelledby="groupMembersTitle"><div class="modal groupMembersModal"><h2 id="groupMembersTitle">Group members</h2><div class="groupMembersSubtitle" id="groupMembersSubtitle"></div><div id="groupMembersList" aria-live="polite"></div><div class="modalRow"><button class="cancel" id="closeGroupMembers" type="button">Close</button></div></div></div>
-<div id="profileModal" class="modalOverlay hidden profileModal"><div class="modal"><h2>Edit profile</h2><div class="avatar" id="profilePreview">?</div><label for="profileName">Display name</label><input id="profileName" maxlength="24" /><label for="profilePhoto">Contact photo</label><input id="profilePhoto" type="file" accept="image/jpeg,image/png,image/webp,image/gif" /><label for="profileDescriptionInput">Description</label><textarea id="profileDescriptionInput" maxlength="300" placeholder="Tell people about yourself"></textarea><div class="modalErr" id="profileErr"></div><div class="modalRow"><button class="cancel" id="cancelProfile" type="button">Cancel</button><button class="primary" id="saveProfile" type="button">Save</button></div></div></div>
-<div id="userModal" class="modalOverlay hidden profileModal"><div class="modal"><h2 id="userModalName"></h2><div class="avatar" id="userModalAvatar">?</div><div class="profileStatus" id="userModalStatus"><span class="profileStatusDot"></span><span id="userModalStatusText">Offline</span></div><div class="profileDescription" id="userModalDescription">Loading…</div><div class="modalRow"><button class="cancel" id="closeUserModal" type="button">Close</button></div></div></div>
+<div id="newRoomModal" class="modalOverlay hidden"><div class="modal"><h2>New private room</h2><label for="newRoomName">Room name</label><input id="newRoomName" maxlength="40" placeholder="team-chat" /><div id="newRoomErr" class="modalErr"></div><div class="modalRow"><button class="cancel" id="cancelNewRoom" type="button">Cancel</button><button class="primary" id="createRoom" type="button">Create</button></div></div></div>
+<div id="inviteModal" class="modalOverlay hidden"><div class="modal"><h2>Invite to <span id="inviteRoomName"></span></h2><label for="inviteEmail">Email address</label><input id="inviteEmail" type="email" /><div id="inviteErr" class="modalErr"></div><div class="modalRow"><button class="cancel" id="cancelInvite" type="button">Cancel</button><button class="primary" id="sendInvite" type="button">Send invite</button></div></div></div>
+<div id="groupActionModal" class="modalOverlay hidden" role="dialog" aria-modal="true"><div class="modal"><h2 id="groupActionTitle"></h2><p id="groupActionText"></p><div id="renameGroupField" class="hidden"><label for="renameGroupInput">Room name</label><input id="renameGroupInput" maxlength="40" /></div><div id="groupActionErr" class="modalErr"></div><div class="modalRow"><button class="cancel" id="cancelGroupAction" type="button">Cancel</button><button id="confirmGroupAction" type="button">Confirm</button></div></div></div>
+<div id="groupMembersModal" class="modalOverlay hidden" role="dialog" aria-modal="true" aria-labelledby="groupMembersTitle"><div class="modal groupMembersModal"><h2 id="groupMembersTitle">Group members</h2><div id="groupMembersSubtitle" class="groupMembersSubtitle"></div><div id="groupMembersList"></div><div class="modalRow"><button class="cancel" id="closeGroupMembers" type="button">Close</button></div></div></div>
+<div id="profileModal" class="modalOverlay hidden profileModal"><div class="modal"><h2>Edit profile</h2><div class="avatar" id="profilePreview">?</div><label for="profileName">Display name</label><input id="profileName" maxlength="24" /><label for="profileDescription">Description</label><textarea id="profileDescription"></textarea><div id="profileErr" class="modalErr"></div><div class="modalRow"><button class="cancel" id="cancelProfile" type="button">Cancel</button><button class="primary" id="saveProfile" type="button">Save</button></div></div></div>
+<div id="userModal" class="modalOverlay hidden profileModal"><div class="modal"><h2 id="userModalName"></h2><div class="avatar" id="userModalAvatar">?</div><div class="profileStatus" id="userModalStatus"><span class="profileStatusDot"></span><span id="userModalStatusText">Offline</span></div><div class="profileDescription" id="userModalDescription"></div><div class="modalRow"><button class="cancel" id="closeUserModal" type="button">Close</button></div></div></div>
+
+<div id="notificationSoundModal" class="modalOverlay hidden" role="dialog" aria-modal="true" aria-labelledby="notificationSoundTitle">
+<div class="modal">
+<h2 id="notificationSoundTitle">Notification sound</h2>
+<p>Choose a sound. Clicking an option plays it so you can preview it.</p>
+<div class="soundList" id="notificationSoundList"></div>
+<div class="modalRow">
+<button class="cancel" id="closeNotificationSounds" type="button">Close</button>
+</div>
+</div>
+</div>
 
 <div id="linkModal" class="modalOverlay hidden" role="dialog" aria-modal="true">
 <div class="modal">
@@ -191,8 +208,7 @@ const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 const $=id=>document.getElementById(id);
 const messagesEl=$("messages"),roomsEl=$("rooms"),inputEl=$("input"),fileInput=$("fileInput");
 
-// This is the VAPID public key. Keep the matching private key out of this file.
-const VAPID_PUBLIC_KEY="BJHyXqQeUKgTpjsTPf8fe2Srdgbb8hNShEuSxuKOnJ4vTdJ5xwLFcl-lyJC2uL4Ztcl-wQiqROchKwTd7nxQAbc";
+const VAPID_PUBLIC_KEY="BJHyXqQeUKgTpjsTPf8fe2Srdgbb8hNShEuSxuKOnJ4vTdJ5xwLFcl-lyJC2uL4Ztcl-wXiqROchKwTd7nxQAbc";
 
 function base64UrlToUint8Array(value){
 const padding="=".repeat((4-value.length%4)%4);
@@ -305,6 +321,91 @@ await refreshNotificationButton();
 }
 });
 
+const NOTIFICATION_SOUNDS={
+default:{name:"Default",notes:[659,659,659]},
+bell:{name:"Bell",notes:[880,988,880]},
+ping:{name:"Ping",notes:[1046]},
+chime:{name:"Chime",notes:[659,784,988]},
+pop:{name:"Pop",notes:[523,784]},
+soft:{name:"Soft",notes:[440,554]},
+none:{name:"No sound",notes:[]}
+};
+const notificationSoundKey="unmute-notification-sound";
+let notificationAudioContext=null;
+
+function getNotificationSound(){
+try{return localStorage.getItem(notificationSoundKey)||"default"}catch{return "default"}
+}
+
+function setNotificationSound(soundKey){
+if(!NOTIFICATION_SOUNDS[soundKey])soundKey="default";
+try{localStorage.setItem(notificationSoundKey,soundKey)}catch{}
+renderNotificationSoundOptions();
+}
+
+function getAudioContext(){
+const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+if(!AudioContextClass)return null;
+if(!notificationAudioContext)notificationAudioContext=new AudioContextClass();
+return notificationAudioContext;
+}
+
+async function playNotificationSound(soundKey=getNotificationSound()){
+const sound=NOTIFICATION_SOUNDS[soundKey]||NOTIFICATION_SOUNDS.default;
+if(!sound.notes.length)return;
+const context=getAudioContext();
+if(!context)return;
+if(context.state==="suspended")await context.resume();
+const now=context.currentTime;
+sound.notes.forEach((frequency,index)=>{
+const oscillator=context.createOscillator();
+const gain=context.createGain();
+const start=now+index*.12;
+oscillator.type="sine";
+oscillator.frequency.setValueAtTime(frequency,start);
+gain.gain.setValueAtTime(.0001,start);
+gain.gain.exponentialRampToValueAtTime(.12,start+.01);
+gain.gain.exponentialRampToValueAtTime(.0001,start+.18);
+oscillator.connect(gain);
+gain.connect(context.destination);
+oscillator.start(start);
+oscillator.stop(start+.2);
+});
+}
+
+function renderNotificationSoundOptions(){
+const list=$("notificationSoundList");
+list.replaceChildren();
+const selected=getNotificationSound();
+for(const [key,sound] of Object.entries(NOTIFICATION_SOUNDS)){
+const button=document.createElement("button");
+button.type="button";
+button.className="soundOption"+(key===selected?" active":"");
+button.setAttribute("aria-pressed",key===selected?"true":"false");
+const name=document.createElement("span");
+name.className="soundName";
+name.textContent=sound.name;
+const preview=document.createElement("span");
+preview.className="soundPreview";
+preview.textContent="▶";
+button.append(name,preview);
+button.addEventListener("click",()=>{
+setNotificationSound(key);
+playNotificationSound(key);
+});
+list.appendChild(button);
+}
+}
+
+$("notificationSoundButton").addEventListener("click",()=>{
+renderNotificationSoundOptions();
+$("notificationSoundModal").classList.remove("hidden");
+});
+$("closeNotificationSounds").addEventListener("click",()=>$("notificationSoundModal").classList.add("hidden"));
+$("notificationSoundModal").addEventListener("click",event=>{
+if(event.target===$("notificationSoundModal"))$("notificationSoundModal").classList.add("hidden");
+});
+
 let me=null,currentRoom="general",channel=null,seen=new Set(),rooms=[];
 let currentRoomInfo=null,signupMode=false,pendingGroupAction=null,pendingLink=null;
 const messageEls=new Map(),reactionRows=new Map(),unreadRooms=new Set();
@@ -321,7 +422,8 @@ if(!value)return value;
 const escaped=FILTER_WORDS.map(word=>word.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|");
 return value.replace(new RegExp(`\\b(?:${escaped})\\b`,"gi"),match=>"*".repeat(match.length));
 }
-const emojis=["😀","😂","🥰","😍","😊","😉","😭","😎","🤔","🙌","👏","👍","👎","❤️","🔥","🎉","✨","🙏","💯","😅","😴","🤗","😢","😡","✅","👀","💜","💙","🌈","☀️"];
+
+const emojis=["😀","😂","🥰","😍","😊","😉","😭","😎","🤔","🙌","👏","👍","👎","❤️","🔥","🎉","✨","🙏","💯","😅","😴","🤗","😢","😡","✅","👀","🤝","🎵","🚀","💀","🤩","🥳","😇","🤯","🥺","👋","🌟","⚡"];
 
 const reactionMenu=document.createElement("div");
 reactionMenu.id="reactionMenu";reactionMenu.className="reactionMenu hidden";
@@ -351,6 +453,7 @@ document.addEventListener("keydown",event=>{
 if(event.key==="Escape"){
 reactionMenu.classList.add("hidden");
 $("groupMembersModal").classList.add("hidden");
+$("notificationSoundModal").classList.add("hidden");
 }
 });
 
@@ -487,8 +590,13 @@ if(allRoomsChannel)sb.removeChannel(allRoomsChannel);
 allRoomsChannel=sb.channel("all-rooms:"+me.id)
 .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages"},payload=>{
 const message=payload.new;if(!message||message.user_id===me.id)return;
-if(message.room===currentRoom)markRoomRead(currentRoom);
-else{unreadRooms.add(message.room);updateUnreadDots()}
+if(message.room===currentRoom){
+markRoomRead(currentRoom);
+}else{
+unreadRooms.add(message.room);
+updateUnreadDots();
+playNotificationSound();
+}
 }).subscribe();
 }
 function markRoomRead(roomSlug){
@@ -992,121 +1100,134 @@ function renderSystem(text){const p=document.createElement("div");p.className="e
 function scrollDown(){messagesEl.scrollTop=messagesEl.scrollHeight}
 function initials(name){return (name||"?").trim().split(/\s+/).map(w=>w[0]).join("").slice(0,2).toUpperCase()}
 function colorFor(name){let h=0;for(const c of(name||"?"))h=(h*31+c.charCodeAt(0))%360;return `hsl(${h},55%,45%)`}
-function formatTime(iso){const d=new Date(iso),today=new Date(),sameDay=d.toDateString()===today.toDateString(),time=d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});return sameDay?`Today at ${time}`:`${d.toLocaleDateString()} ${time}`}
+function formatTime(iso){
+const d=new Date(iso),today=new Date();
+const sameDay=d.toDateString()===today.toDateString();
+const time=d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+return sameDay?`Today at ${time}`:`${d.toLocaleDateString([],{month:"short",day:"numeric"})} at ${time}`;
+}
 function escapeHtml(value){const d=document.createElement("div");d.textContent=value;return d.innerHTML}
 function publicPhotoUrl(path){if(!path)return null;if(/^https?:\/\//i.test(path))return path;return sb.storage.from("profile-photos").getPublicUrl(path).data.publicUrl}
 function setAvatar(el,name,path){
 el.textContent="";el.style.background="";el.style.backgroundImage="";
 const url=publicPhotoUrl(path);
-if(url)el.style.backgroundImage=`url("${url}")`;else{el.textContent=initials(name);el.style.background=colorFor(name)}
+if(url){el.style.backgroundImage=`url("${url}")`;el.title=name||"User"}
+else{el.textContent=initials(name);el.style.background=colorFor(name);el.title=name||"User"}
 }
 function setGroupAvatar(el,room){
-el.textContent="";el.style.background="";el.style.backgroundImage="";el.style.borderRadius="50%";
-const url=publicPhotoUrl(room.avatar_path);
-if(url)el.style.backgroundImage=`url("${url}")`;else{el.textContent="#";el.style.background="#454750"}
+el.textContent="";el.style.backgroundImage="";
+el.style.backgroundSize="cover";el.style.backgroundPosition="center";
+const url=publicPhotoUrl(room?.avatar_path);
+if(url){el.style.backgroundImage=`url("${url}")`;el.textContent=""}
+else{el.textContent="#";el.style.background="";el.style.backgroundColor="#454750"}
 }
 
-async function loadMyProfile(){
-const {data,error}=await sb.from("profiles").select("description").eq("id",me.id).maybeSingle();
-if(!error)me.description=data?.description||me.description||"";
-$("profileDescriptionInput").value=me.description;
-}
-async function applyMyProfile(){
-$("meName").textContent=me.name;$("profileName").value=me.name;
-setAvatar($("meAvatar"),me.name,me.avatarPath);setAvatar($("profilePreview"),me.name,me.avatarPath);
-}
-
-$("profileButton").addEventListener("click",()=>{
-$("profileName").value=me.name;$("profileDescriptionInput").value=me.description||"";
-$("profileErr").textContent="";$("profileModal").classList.remove("hidden");
+$("newRoom").addEventListener("click",()=>{
+$("newRoomName").value="";
+$("newRoomErr").textContent="";
+$("newRoomModal").classList.remove("hidden");
+$("newRoomName").focus();
 });
-$("cancelProfile").addEventListener("click",()=>$("profileModal").classList.add("hidden"));
-async function uploadPhoto(file,path){
-if(file.size>2097152)throw new Error("Photo must be smaller than 2 MB.");
-const {error}=await sb.storage.from("profile-photos").upload(path,file,{contentType:file.type,upsert:true});
-if(error)throw error;return path;
-}
-$("saveProfile").addEventListener("click",async()=>{
-const name=$("profileName").value.trim();if(!name)return $("profileErr").textContent="Enter a display name.";
-const description=$("profileDescriptionInput").value.trim();$("saveProfile").disabled=true;$("profileErr").textContent="";
-try{
-let avatarPath=me.avatarPath;const file=$("profilePhoto").files[0];
-if(file){const ext=file.name.split(".").pop().toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";avatarPath=await uploadPhoto(file,`${me.id}/profile.${ext}`)}
-const {error}=await sb.auth.updateUser({data:{username:name,avatar_path:avatarPath,description}});
-if(error)throw error;
-const {error:profileError}=await sb.from("profiles").upsert({id:me.id,description,updated_at:new Date().toISOString()},{onConflict:"id"});
-if(profileError)throw profileError;
-me.name=name;me.avatarPath=avatarPath;me.description=description;await applyMyProfile();
-$("profilePhoto").value="";$("profileModal").classList.add("hidden");
-}catch(error){$("profileErr").textContent=error.message||"Could not save profile."}
-finally{$("saveProfile").disabled=false}
-});
-
-$("newRoom").addEventListener("click",()=>{$("newRoomName").value="";$("newRoomErr").textContent="";$("newRoomModal").classList.remove("hidden")});
 $("cancelNewRoom").addEventListener("click",()=>$("newRoomModal").classList.add("hidden"));
 $("createRoom").addEventListener("click",async()=>{
-$("createRoom").disabled=true;const name=$("newRoomName").value.trim();
-if(!name){$("createRoom").disabled=false;return $("newRoomErr").textContent="Enter a room name."}
-const slug=name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").replace(/-+/g,"-").slice(0,40).replace(/-+$/g,"");
-if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)){$("createRoom").disabled=false;return $("newRoomErr").textContent="Use a group name with letters or numbers."}
-const {error}=await sb.from("chat_rooms").insert({slug,name,is_public:false,created_by:me.id});
-if(error)$("newRoomErr").textContent=error.message;
-else{
-const {error:memberError}=await sb.from("room_members").insert({room_slug:slug,user_id:me.id});
-if(memberError)$("newRoomErr").textContent="Group was created, but membership could not be added: "+memberError.message;
-else{$("newRoomModal").classList.add("hidden");currentRoom=slug;await loadRooms();await joinRoom(slug);await scanUnreadRooms()}
-}
-$("createRoom").disabled=false;
+const name=$("newRoomName").value.trim();
+if(!name){$("newRoomErr").textContent="Enter a room name.";return}
+const slug=name.toLower().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+if(!slug){$("newRoomErr").textContent="Use letters or numbers in the room name.";return}
+const button=$("createRoom");button.disabled=true;
+try{
+const {data,error}=await sb.from("chat_rooms").insert({name,slug,is_public:false,created_by:me.id}).select("slug,name,is_public,created_by,avatar_path").maybeSingle();
+if(error)throw error;
+await sb.from("room_members").insert({room_slug:data.slug,user_id:me.id});
+await loadRooms();
+await joinRoom(data.slug);
+$("newRoomModal").classList.add("hidden");
+}catch(error){$("newRoomErr").textContent=error.message||"Could not create room."}
+finally{button.disabled=false}
 });
 
 $("inviteButton").addEventListener("click",()=>{
-if(!currentRoomInfo)return;
-$("inviteRoomName").textContent=currentRoomInfo.name;$("inviteEmail").value="";$("inviteErr").textContent="";$("inviteModal").classList.remove("hidden");
+$("inviteRoomName").textContent=currentRoomInfo?.name||currentRoom;
+$("inviteEmail").value="";
+$("inviteErr").textContent="";
+$("inviteModal").classList.remove("hidden");
+$("inviteEmail").focus();
 });
 $("cancelInvite").addEventListener("click",()=>$("inviteModal").classList.add("hidden"));
 $("sendInvite").addEventListener("click",async()=>{
 const email=$("inviteEmail").value.trim().toLowerCase();
-if(!email)return $("inviteErr").textContent="Enter an email address.";
-if(email===me.email)return $("inviteErr").textContent="You are already in this room.";
-$("sendInvite").disabled=true;$("inviteErr").textContent="";
-const {error}=await sb.from("room_invites").insert({room_slug:currentRoom,email,invited_by:me.id});
-if(error)$("inviteErr").textContent=error.message;
-else{$("inviteModal").classList.add("hidden");renderSystem(`Invited ${email} to #${currentRoomInfo.name}.`)}
-$("sendInvite").disabled=false;
-});
-
-$("groupPhotoButton").addEventListener("click",()=>$("groupPhotoInput").click());
-$("groupPhotoInput").addEventListener("change",async()=>{
-const file=$("groupPhotoInput").files[0];if(!file||!currentRoomInfo)return;
+if(!email){$("inviteErr").textContent="Enter an email address.";return}
+const button=$("sendInvite");button.disabled=true;
 try{
-if(file.size>2097152)throw new Error("Photo must be smaller than 2 MB.");
-const ext=file.name.split(".").pop().toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
-const path=await uploadPhoto(file,`${me.id}/groups/${currentRoom}-${Date.now()}.${ext}`);
-const {error}=await sb.from("chat_rooms").update({avatar_path:path}).eq("slug",currentRoom).eq("created_by",me.id);
+const {error}=await sb.from("room_invites").insert({room_slug:currentRoom,email});
 if(error)throw error;
-currentRoomInfo.avatar_path=path;rooms=rooms.map(r=>r.slug===currentRoom?{...r,avatar_path:path}:r);
-setGroupAvatar($("groupAvatar"),currentRoomInfo);buildRooms();
+$("inviteModal").classList.add("hidden");
+}catch(error){$("inviteErr").textContent=error.message||"Could not send invite."}
+finally{button.disabled=false}
+});
+
+async function loadMyProfile(){
+const {data,error}=await sb.from("profiles").select("id,display_name,description,avatar_path").eq("id",me.id).maybeSingle();
+if(error)return;
+if(data){
+me.name=data.display_name||me.name;
+me.description=data.description||"";
+me.avatarPath=data.avatar_path||null;
+}
+}
+async function applyMyProfile(){
+$("meName").textContent=me.name;
+setAvatar($("meAvatar"),me.name,me.avatarPath);
+$("profileName").value=me.name;
+$("profileDescription").value=me.description||"";
+}
+$("profileButton").addEventListener("click",()=>{
+$("profileName").value=me.name;
+$("profileDescription").value=me.description||"";
+$("profileErr").textContent="";
+$("profileModal").classList.remove("hidden");
+$("profileName").focus();
+});
+$("cancelProfile").addEventListener("click",()=>$("profileModal").classList.add("hidden"));
+$("saveProfile").addEventListener("click",async()=>{
+const name=$("profileName").value.trim();
+const description=$("profileDescription").value.trim();
+if(!name){$("profileErr").textContent="Enter a display name.";return}
+const button=$("saveProfile");button.disabled=true;
+try{
+const {error}=await sb.from("profiles").upsert({id:me.id,display_name:name,description,avatar_path:me.avatarPath},{onConflict:"id"});
+if(error)throw error;
+me.name=name;me.description=description;
+await applyMyProfile();
+$("profileModal").classList.add("hidden");
+}catch(error){$("profileErr").textContent=error.message||"Could not save profile."}
+finally{button.disabled=false}
+});
+$("groupPhotoInput").addEventListener("change",async()=>{
+const file=$("groupPhotoInput").files[0];
+if(!file)return;
+const button=$("groupPhotoButton");button.disabled=true;
+try{
+const safeName=file.name.replace(/[^\w.-]/g,"_");
+const path=`rooms/${me.id}/${crypto.randomUUID()}-${safeName}`;
+const {error:uploadError}=await sb.storage.from("chat-attachments").upload(path,file,{contentType:file.type||"application/octet-stream",upsert:false});
+if(uploadError)throw uploadError;
+const {data}=sb.storage.from("chat-attachments").getPublicUrl(path);
+const {error}=await sb.from("chat_rooms").update({avatar_path:data.publicUrl}).eq("slug",currentRoom).eq("created_by",me.id);
+if(error)throw error;
+currentRoomInfo.avatar_path=data.publicUrl;
+setGroupAvatar($("groupAvatar"),currentRoomInfo);
+buildRooms();
 }catch(error){renderSystem("Could not update group photo: "+error.message)}
-finally{$("groupPhotoInput").value=""}
+finally{button.disabled=false;$("groupPhotoInput").value=""}
+});
+$("groupPhotoButton").addEventListener("click",()=>$("groupPhotoInput").click());
+
+document.addEventListener("click",event=>{
+if(event.target.classList?.contains("modalOverlay"))event.target.classList.add("hidden");
 });
 
-$("emojiButton").addEventListener("click",()=>$("emojiPicker").classList.toggle("hidden"));
-for(const emoji of emojis){
-const button=document.createElement("button");button.type="button";button.textContent=emoji;button.setAttribute("aria-label",emoji);
-button.addEventListener("click",()=>{
-const start=inputEl.selectionStart,end=inputEl.selectionEnd,value=inputEl.value;
-inputEl.value=value.slice(0,start)+emoji+value.slice(end);inputEl.focus();
-inputEl.setSelectionRange(start+emoji.length,start+emoji.length);resizeMessageInput();$("emojiPicker").classList.add("hidden");
-});
-$("emojiPicker").appendChild(button);
-}
-document.addEventListener("click",e=>{
-if(!$("emojiPicker").contains(e.target)&&e.target!==$("emojiButton"))$("emojiPicker").classList.add("hidden");
-});
-
-if("serviceWorker" in navigator){
-window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(console.error));
-}
+renderNotificationSoundOptions();
 </script>
 </body>
 </html>
