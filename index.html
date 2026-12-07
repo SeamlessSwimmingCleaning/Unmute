@@ -143,7 +143,7 @@ button,input,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:
 <div id="me"><div class="avatar" id="meAvatar">?</div><div class="name" id="meName">…</div><button id="profileButton" type="button">Edit</button><button id="logout" type="button">Log out</button></div></div>
 
 <div id="main"><div id="topbar"><div id="groupAvatar">#</div><button id="roomTitle" class="roomTitleButton" type="button" aria-label="Show members of this group"># general</button>
-<button id="enableNotifications" type="button" title="Enable background notifications">🔔 Notifications</button>
+<button id="enableNotifications" type="button" title="Turn notifications on or off">🔔 Notifications</button>
 <button id="groupPhotoButton" type="button" class="hidden">Group photo</button><input id="groupPhotoInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="hidden" />
 <button id="inviteButton" type="button" class="hidden">Invite</button><button id="renameGroupButton" type="button" class="hidden">Rename</button><button id="leaveGroupButton" type="button" class="hidden">Leave</button></div>
 <div id="inviteInbox" class="hidden" aria-live="polite"></div><div id="messages"></div>
@@ -191,13 +191,37 @@ const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 const $=id=>document.getElementById(id);
 const messagesEl=$("messages"),roomsEl=$("rooms"),inputEl=$("input"),fileInput=$("fileInput");
 
-// Replace this with your VAPID public key. Never put the VAPID private key here.
+// This is the VAPID public key. Keep the matching private key out of this file.
 const VAPID_PUBLIC_KEY="BJHyXqQeUKgTpjsTPf8fe2Srdgbb8hNShEuSxuKOnJ4vTdJ5xwLFcl-lyJC2uL4Ztcl-wQiqROchKwTd7nxQAbc";
 
 function base64UrlToUint8Array(value){
 const padding="=".repeat((4-value.length%4)%4);
 const base64=(value+padding).replace(/-/g,"+").replace(/_/g,"/");
 return Uint8Array.from(atob(base64),character=>character.charCodeAt(0));
+}
+
+async function getCurrentPushSubscription(){
+if(!("serviceWorker" in navigator)||!("PushManager" in window))return null;
+const registration=await navigator.serviceWorker.getRegistration();
+return registration?.pushManager.getSubscription()||null;
+}
+
+async function refreshNotificationButton(){
+const button=$("enableNotifications");
+if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){
+button.textContent="Notifications unavailable";
+button.disabled=true;
+return;
+}
+try{
+const subscription=await getCurrentPushSubscription();
+button.textContent=subscription?"🔕 Turn notifications off":"🔔 Turn notifications on";
+button.disabled=false;
+}catch(error){
+button.textContent="🔔 Notifications";
+button.disabled=false;
+console.error("Could not check notification subscription:",error);
+}
 }
 
 async function enablePushNotifications(){
@@ -207,8 +231,8 @@ try{
 if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){
 throw new Error("This browser does not support background notifications.");
 }
-if(!VAPID_PUBLIC_KEY||VAPID_PUBLIC_KEY.startsWith("PASTE_")){
-throw new Error("Set the VAPID public key in index.html first.");
+if(!VAPID_PUBLIC_KEY){
+throw new Error("The VAPID public key is missing.");
 }
 const permission=await Notification.requestPermission();
 if(permission!=="granted")throw new Error("Notification permission was not granted.");
@@ -234,16 +258,51 @@ auth,
 updated_at:new Date().toISOString()
 },{onConflict:"endpoint"});
 if(error)throw error;
-button.textContent="🔔 Notifications on";
+button.textContent="🔕 Turn notifications off";
 renderSystem("Background notifications are enabled on this device.");
 }catch(error){
 renderSystem("Could not enable notifications: "+(error.message||"Something went wrong."));
 }finally{
-button.disabled=false;
+await refreshNotificationButton();
 }
 }
-$("enableNotifications").addEventListener("click",()=>{
-if(me)enablePushNotifications();
+
+async function disablePushNotifications(){
+const button=$("enableNotifications");
+button.disabled=true;
+try{
+const subscription=await getCurrentPushSubscription();
+if(subscription){
+const endpoint=subscription.endpoint;
+const unsubscribed=await subscription.unsubscribe();
+if(!unsubscribed)throw new Error("The browser could not unsubscribe this device.");
+const {error}=await sb.from("push_subscriptions")
+.delete()
+.eq("user_id",me.id)
+.eq("endpoint",endpoint);
+if(error)throw error;
+}
+button.textContent="🔔 Turn notifications on";
+renderSystem("Background notifications are turned off on this device.");
+}catch(error){
+renderSystem("Could not turn off notifications: "+(error.message||"Something went wrong."));
+}finally{
+await refreshNotificationButton();
+}
+}
+
+$("enableNotifications").addEventListener("click",async()=>{
+if(!me)return;
+const button=$("enableNotifications");
+button.disabled=true;
+try{
+const subscription=await getCurrentPushSubscription();
+if(subscription)await disablePushNotifications();
+else await enablePushNotifications();
+}catch(error){
+renderSystem("Could not update notifications: "+(error.message||"Something went wrong."));
+await refreshNotificationButton();
+}
 });
 
 let me=null,currentRoom="general",channel=null,seen=new Set(),rooms=[];
@@ -352,6 +411,7 @@ async function start(user){
 const meta=user.user_metadata||{};
 me={id:user.id,email:(user.email||"").toLowerCase(),name:meta.username||meta.full_name||(user.email||"user").split("@")[0],avatarPath:meta.avatar_path||null,description:meta.description||""};
 loadLastRead();$("auth").classList.add("hidden");
+await refreshNotificationButton();
 await loadMyProfile();await applyMyProfile();await loadRooms();await scanUnreadRooms();
 subscribeToAllRooms();startPresence();
 }
