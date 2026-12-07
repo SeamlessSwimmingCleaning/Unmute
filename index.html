@@ -37,7 +37,9 @@ button,input,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:
 #roomTitle{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .roomTitleButton{background:transparent;color:inherit;text-align:left;padding:6px 8px;margin-left:-8px;border-radius:5px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .roomTitleButton:hover{background:#404249}
-#inviteButton,#groupPhotoButton,#renameGroupButton,#leaveGroupButton{padding:6px 10px;background:#4f545c;color:white;white-space:nowrap}
+#inviteButton,#groupPhotoButton,#renameGroupButton,#leaveGroupButton,#enableNotifications{padding:6px 10px;background:#4f545c;color:white;white-space:nowrap}
+#enableNotifications:hover{background:#626872}
+#enableNotifications:disabled{opacity:.5;cursor:wait}
 #leaveGroupButton{background:#b23b45}
 #inviteInbox{padding:10px 16px 0;max-height:190px;overflow:auto}
 .inviteCard{display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:7px;background:#25262a;border:1px solid #454750;border-radius:8px}
@@ -125,7 +127,7 @@ button,input,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:
 #me .name,#profileButton,#logout,#roomActions .label{display:none}#me{justify-content:center}#roomActions{padding:8px 4px}
 #newRoom{font-size:0;padding:10px 0}#newRoom:after{content:"+";font-size:18px}
 .inviteCard{align-items:flex-start;flex-wrap:wrap}.inviteText{flex-basis:100%}.inviteActions{margin-left:auto}
-#topbar{gap:5px;padding:0 8px}#inviteButton,#groupPhotoButton,#renameGroupButton,#leaveGroupButton{font-size:11px;padding:6px}
+#topbar{gap:5px;padding:0 8px}#inviteButton,#groupPhotoButton,#renameGroupButton,#leaveGroupButton,#enableNotifications{font-size:11px;padding:6px}
 }
 </style>
 </head>
@@ -141,6 +143,7 @@ button,input,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:
 <div id="me"><div class="avatar" id="meAvatar">?</div><div class="name" id="meName">…</div><button id="profileButton" type="button">Edit</button><button id="logout" type="button">Log out</button></div></div>
 
 <div id="main"><div id="topbar"><div id="groupAvatar">#</div><button id="roomTitle" class="roomTitleButton" type="button" aria-label="Show members of this group"># general</button>
+<button id="enableNotifications" type="button" title="Enable background notifications">🔔 Notifications</button>
 <button id="groupPhotoButton" type="button" class="hidden">Group photo</button><input id="groupPhotoInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="hidden" />
 <button id="inviteButton" type="button" class="hidden">Invite</button><button id="renameGroupButton" type="button" class="hidden">Rename</button><button id="leaveGroupButton" type="button" class="hidden">Leave</button></div>
 <div id="inviteInbox" class="hidden" aria-live="polite"></div><div id="messages"></div>
@@ -187,6 +190,61 @@ const SUPABASE_ANON_KEY="sb_publishable_y9XQFSujeKukiB0BoPcVkg_Rp1nNyDB";
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 const $=id=>document.getElementById(id);
 const messagesEl=$("messages"),roomsEl=$("rooms"),inputEl=$("input"),fileInput=$("fileInput");
+
+// Replace this with your VAPID public key. Never put the VAPID private key here.
+const VAPID_PUBLIC_KEY="PASTE_YOUR_VAPID_PUBLIC_KEY_HERE";
+
+function base64UrlToUint8Array(value){
+const padding="=".repeat((4-value.length%4)%4);
+const base64=(value+padding).replace(/-/g,"+").replace(/_/g,"/");
+return Uint8Array.from(atob(base64),character=>character.charCodeAt(0));
+}
+
+async function enablePushNotifications(){
+const button=$("enableNotifications");
+button.disabled=true;
+try{
+if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){
+throw new Error("This browser does not support background notifications.");
+}
+if(!VAPID_PUBLIC_KEY||VAPID_PUBLIC_KEY.startsWith("PASTE_")){
+throw new Error("Set the VAPID public key in index.html first.");
+}
+const permission=await Notification.requestPermission();
+if(permission!=="granted")throw new Error("Notification permission was not granted.");
+const registration=await navigator.serviceWorker.register("./sw.js");
+let subscription=await registration.pushManager.getSubscription();
+if(!subscription){
+subscription=await registration.pushManager.subscribe({
+userVisibleOnly:true,
+applicationServerKey:base64UrlToUint8Array(VAPID_PUBLIC_KEY)
+});
+}
+const json=subscription.toJSON();
+const p256dh=json.keys?.p256dh;
+const auth=json.keys?.auth;
+if(!subscription.endpoint||!p256dh||!auth){
+throw new Error("The browser returned an incomplete push subscription.");
+}
+const {error}=await sb.from("push_subscriptions").upsert({
+user_id:me.id,
+endpoint:subscription.endpoint,
+p256dh,
+auth,
+updated_at:new Date().toISOString()
+},{onConflict:"endpoint"});
+if(error)throw error;
+button.textContent="🔔 Notifications on";
+renderSystem("Background notifications are enabled on this device.");
+}catch(error){
+renderSystem("Could not enable notifications: "+(error.message||"Something went wrong."));
+}finally{
+button.disabled=false;
+}
+}
+$("enableNotifications").addEventListener("click",()=>{
+if(me)enablePushNotifications();
+});
 
 let me=null,currentRoom="general",channel=null,seen=new Set(),rooms=[];
 let currentRoomInfo=null,signupMode=false,pendingGroupAction=null,pendingLink=null;
@@ -266,7 +324,7 @@ $("password").autocomplete=signupMode?"new-password":"current-password";$("err")
 });
 
 $("authForm").addEventListener("submit",async e=>{
-e.preventEvent();
+e.preventDefault();
 $("err").textContent="";$("authBtn").disabled=true;
 const email=$("email").value.trim(),password=$("password").value,username=$("username").value.trim();
 try{
