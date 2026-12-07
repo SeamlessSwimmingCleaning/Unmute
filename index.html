@@ -134,6 +134,26 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:0;border-
 .inviteCard{align-items:flex-start;flex-wrap:wrap}.inviteText{flex-basis:100%}.inviteActions{margin-left:auto}
 #topbar{gap:5px;padding:0 8px}#inviteButton,#groupPhotoButton,#renameGroupButton,#leaveGroupButton,#enableNotifications,#notificationSoundButton{font-size:11px;padding:6px}
 }
+  /* Resize the app to the visible area when the mobile keyboard opens. */
+body{height:var(--app-height,100dvh)}
+#main{min-height:0}
+#messages{min-height:0}
+
+/* Keep the top bar on one line and let it scroll horizontally on phones. */
+@media(max-width:640px){
+  #topbar{
+    overflow-x:auto;
+    overflow-y:hidden;
+    white-space:nowrap;
+    scrollbar-width:thin;
+    -webkit-overflow-scrolling:touch;
+    touch-action:pan-x;
+  }
+  #topbar>*{flex:0 0 auto}
+  #topbar #roomTitle{flex:0 0 120px}
+  #topbar::-webkit-scrollbar{height:5px}
+  #topbar::-webkit-scrollbar-thumb{background:#626872;border-radius:4px}
+}
 </style>
 </head>
 <body>
@@ -206,6 +226,15 @@ const SUPABASE_URL="https://apisxesvbvtncelgjqtp.supabase.co";
 const SUPABASE_ANON_KEY="sb_publishable_y9XQFSujeKukiB0BoPcVkg_Rp1nNyDB";
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 const $=id=>document.getElementById(id);
+  
+function updateAppHeight(){
+  const height=window.visualViewport?.height||window.innerHeight;
+  document.documentElement.style.setProperty("--app-height",`${height}px`);
+}
+updateAppHeight();
+window.addEventListener("resize",updateAppHeight);
+window.visualViewport?.addEventListener("resize",updateAppHeight);
+  
 const messagesEl=$("messages"),roomsEl=$("rooms"),inputEl=$("input"),fileInput=$("fileInput");
 
 const VAPID_PUBLIC_KEY="BJHyXqQeUKgTpjsTPf8fe2Srdgbb8hNShEuSxuKOnJ4vTdJ5xwLFcl-lyJC2uL4Ztcl-wXiqROchKwTd7nxQAbc";
