@@ -63,10 +63,14 @@ button,input,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:
 .messageAttachments img,.messageAttachments video{display:block;max-width:min(420px,100%);max-height:320px;border-radius:8px}
 .messageAttachments audio{max-width:min(420px,100%)}
 .attachmentLink{color:#00a8fc;overflow-wrap:anywhere}
+.sharedLink{color:#00a8fc;text-decoration:underline;overflow-wrap:anywhere}
 .pendingAttachments{display:flex;flex-wrap:wrap;gap:6px;padding:5px 10px 0}
 .pendingAttachment{max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:5px 8px;border-radius:12px;background:#404249;color:#dbdee1;font-size:12px}
+.pendingLink{display:flex;align-items:center;gap:8px}
+.pendingLink button{padding:0 4px;background:transparent;color:var(--muted)}
+.pendingLink button:hover{color:#fff}
 .empty{color:var(--muted);text-align:center;margin:auto;font-size:14px}
-#composer{padding:0 16px 24px}
+#composer{position:relative;padding:0 16px 24px}
 #typingIndicator{min-height:20px;padding:0 10px 5px;color:var(--muted);font-size:13px}
 #form{display:flex;gap:8px;align-items:flex-end;background:#383a40;border-radius:8px;padding:8px 10px}
 #input{flex:1;min-width:0;min-height:32px;max-height:160px;resize:none;overflow-y:hidden;background:transparent;border:0;outline:0;color:var(--text);font-size:15px;line-height:1.375;padding:5px;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -75,6 +79,9 @@ button,input,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:
 #attachButton{font-size:24px;line-height:1}#attachButton:hover,#emojiButton:hover{color:#fff}
 #emojiButton{font-size:20px}
 #send{background:var(--accent);color:#fff;padding:6px 14px;font-weight:600}#send:hover{background:var(--accent-h)}#send:disabled{opacity:.5;cursor:not-allowed}
+#attachMenu{position:absolute;left:16px;bottom:78px;z-index:10;padding:6px;background:#232428;border:1px solid #4f545c;border-radius:8px;box-shadow:0 8px 20px #0008}
+#attachMenu button{display:block;width:100%;padding:8px 12px;text-align:left;background:transparent;color:var(--text);white-space:nowrap}
+#attachMenu button:hover{background:#404249}
 #emojiPicker{position:absolute;bottom:96px;right:80px;z-index:5;background:#232428;border:1px solid #4f545c;border-radius:8px;padding:8px;display:grid;grid-template-columns:repeat(6,36px);gap:4px;box-shadow:0 8px 20px #0008}
 #emojiPicker button{background:transparent;font-size:22px;padding:4px}#emojiPicker button:hover{background:#404249}
 #auth{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px;z-index:10}
@@ -139,7 +146,11 @@ button,input,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:
 <div id="inviteInbox" class="hidden" aria-live="polite"></div><div id="messages"></div>
 <div id="composer"><div id="typingIndicator" aria-live="polite"></div>
 <form id="form">
-<button id="attachButton" type="button" aria-label="Attach files" title="Attach files">＋</button>
+<button id="attachButton" type="button" aria-label="Add attachment" title="Add attachment">＋</button>
+<div id="attachMenu" class="hidden">
+<button id="chooseFiles" type="button">Attach files</button>
+<button id="chooseLink" type="button">Add a link</button>
+</div>
 <input id="fileInput" type="file" class="hidden" multiple accept="image/*,video/*,audio/mpeg,audio/mp3,.pdf,.txt,.zip" />
 <button id="emojiButton" type="button" aria-label="Add emoji">😊</button>
 <textarea id="input" rows="1" autocomplete="off" placeholder="Message #general" maxlength="2000" aria-label="Message"></textarea>
@@ -155,6 +166,21 @@ button,input,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:
 <div id="profileModal" class="modalOverlay hidden profileModal"><div class="modal"><h2>Edit profile</h2><div class="avatar" id="profilePreview">?</div><label for="profileName">Display name</label><input id="profileName" maxlength="24" /><label for="profilePhoto">Contact photo</label><input id="profilePhoto" type="file" accept="image/jpeg,image/png,image/webp,image/gif" /><label for="profileDescriptionInput">Description</label><textarea id="profileDescriptionInput" maxlength="300" placeholder="Tell people about yourself"></textarea><div class="modalErr" id="profileErr"></div><div class="modalRow"><button class="cancel" id="cancelProfile" type="button">Cancel</button><button class="primary" id="saveProfile" type="button">Save</button></div></div></div>
 <div id="userModal" class="modalOverlay hidden profileModal"><div class="modal"><h2 id="userModalName"></h2><div class="avatar" id="userModalAvatar">?</div><div class="profileStatus" id="userModalStatus"><span class="profileStatusDot"></span><span id="userModalStatusText">Offline</span></div><div class="profileDescription" id="userModalDescription">Loading…</div><div class="modalRow"><button class="cancel" id="closeUserModal" type="button">Close</button></div></div></div>
 
+<div id="linkModal" class="modalOverlay hidden" role="dialog" aria-modal="true">
+<div class="modal">
+<h2>Add a link</h2>
+<label for="linkNameInput">Link name</label>
+<input id="linkNameInput" maxlength="100" placeholder="Google" />
+<label for="linkUrlInput">Link URL</label>
+<input id="linkUrlInput" type="url" maxlength="2000" placeholder="https://google.com" />
+<div class="modalErr" id="linkErr"></div>
+<div class="modalRow">
+<button class="cancel" id="cancelLink" type="button">Cancel</button>
+<button class="primary" id="saveLink" type="button">Add link</button>
+</div>
+</div>
+</div>
+
 <script>
 const SUPABASE_URL="https://apisxesvbvtncelgjqtp.supabase.co";
 const SUPABASE_ANON_KEY="sb_publishable_y9XQFSujeKukiB0BoPcVkg_Rp1nNyDB";
@@ -163,7 +189,7 @@ const $=id=>document.getElementById(id);
 const messagesEl=$("messages"),roomsEl=$("rooms"),inputEl=$("input"),fileInput=$("fileInput");
 
 let me=null,currentRoom="general",channel=null,seen=new Set(),rooms=[];
-let currentRoomInfo=null,signupMode=false,pendingGroupAction=null;
+let currentRoomInfo=null,signupMode=false,pendingGroupAction=null,pendingLink=null;
 const messageEls=new Map(),reactionRows=new Map(),unreadRooms=new Set();
 const DEFAULT_ROOM_SLUGS=new Set(["general","announcements","random"]);
 const lastReadKey=()=>`unmute-last-read:${me?.id||"guest"}`;
@@ -174,215 +200,212 @@ function saveLastRead(){try{localStorage.setItem(lastReadKey(),JSON.stringify(la
 
 const FILTER_WORDS=["bastard","bitch","fuck","shit"];
 function filterMessageText(value){
-  if(!value)return value;
-  const escaped=FILTER_WORDS.map(word=>word.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|");
-  return value.replace(new RegExp(`\\b(?:${escaped})\\b`,"gi"),match=>"*".repeat(match.length));
+if(!value)return value;
+const escaped=FILTER_WORDS.map(word=>word.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|");
+return value.replace(new RegExp(`\\b(?:${escaped})\\b`,"gi"),match=>"*".repeat(match.length));
 }
 const emojis=["😀","😂","🥰","😍","😊","😉","😭","😎","🤔","🙌","👏","👍","👎","❤️","🔥","🎉","✨","🙏","💯","😅","😴","🤗","😢","😡","✅","👀","💜","💙","🌈","☀️"];
 
 const reactionMenu=document.createElement("div");
 reactionMenu.id="reactionMenu";reactionMenu.className="reactionMenu hidden";
 for(const emoji of emojis){
-  const button=document.createElement("button");button.type="button";button.textContent=emoji;
-  button.setAttribute("aria-label",`React with ${emoji}`);
-  button.addEventListener("click",()=>{const id=reactionMenu.dataset.messageId;reactionMenu.classList.add("hidden");if(id)toggleReaction(id,emoji)});
-  reactionMenu.appendChild(button);
+const button=document.createElement("button");button.type="button";button.textContent=emoji;
+button.setAttribute("aria-label",`React with ${emoji}`);
+button.addEventListener("click",()=>{const id=reactionMenu.dataset.messageId;reactionMenu.classList.add("hidden");if(id)toggleReaction(id,emoji)});
+reactionMenu.appendChild(button);
 }
 document.body.appendChild(reactionMenu);
 
 function openReactionMenu(event,messageId){
-  if(event.type==="contextmenu")event.preventDefault();
-  reactionMenu.dataset.messageId=messageId;
-  reactionMenu.classList.remove("hidden");
-  const margin=8,menuWidth=reactionMenu.offsetWidth,menuHeight=reactionMenu.offsetHeight;
-  reactionMenu.style.left=`${Math.max(margin,Math.min(event.clientX,window.innerWidth-menuWidth-margin))}px`;
-  reactionMenu.style.top=`${Math.max(margin,Math.min(event.clientY,window.innerHeight-menuHeight-margin))}px`;
+if(event.type==="contextmenu")event.preventDefault();
+reactionMenu.dataset.messageId=messageId;
+reactionMenu.classList.remove("hidden");
+const margin=8,menuWidth=reactionMenu.offsetWidth,menuHeight=reactionMenu.offsetHeight;
+reactionMenu.style.left=`${Math.max(margin,Math.min(event.clientX,window.innerWidth-menuWidth-margin))}px`;
+reactionMenu.style.top=`${Math.max(margin,Math.min(event.clientY,window.innerHeight-menuHeight-margin))}px`;
 }
 
 document.addEventListener("click",event=>{
-  if(reactionMenu.contains(event.target))return;
-  if(event.target.closest?.(".msg"))return;
-  reactionMenu.classList.add("hidden");
+if(reactionMenu.contains(event.target))return;
+if(event.target.closest?.(".msg"))return;
+reactionMenu.classList.add("hidden");
 });
 document.addEventListener("keydown",event=>{
-  if(event.key==="Escape"){
-    reactionMenu.classList.add("hidden");
-    $("groupMembersModal").classList.add("hidden");
-  }
+if(event.key==="Escape"){
+reactionMenu.classList.add("hidden");
+$("groupMembersModal").classList.add("hidden");
+}
 });
 
 function resizeMessageInput(){
-  inputEl.style.height="auto";
-  const height=Math.min(inputEl.scrollHeight,160);
-  inputEl.style.height=`${height}px`;
-  inputEl.style.overflowY=inputEl.scrollHeight>160?"auto":"hidden";
+inputEl.style.height="auto";
+const height=Math.min(inputEl.scrollHeight,160);
+inputEl.style.height=`${height}px`;
+inputEl.style.overflowY=inputEl.scrollHeight>160?"auto":"hidden";
 }
 inputEl.addEventListener("input",resizeMessageInput);
 inputEl.addEventListener("keydown",event=>{
-  if(event.key!=="Enter"||event.isComposing)return;
-
-  const value=inputEl.value;
-  const atEnd=inputEl.selectionStart===value.length&&inputEl.selectionEnd===value.length;
-
-  // A first Enter inserts a newline. A second Enter at the end sends the message.
-  if(!event.shiftKey&&atEnd&&value.endsWith("\n")){
-    event.preventDefault();
-    inputEl.value=value.slice(0,-1);
-    resizeMessageInput();
-    $("form").requestSubmit();
-  }
+if(event.key!=="Enter"||event.isComposing)return;
+const value=inputEl.value;
+const atEnd=inputEl.selectionStart===value.length&&inputEl.selectionEnd===value.length;
+if(!event.shiftKey&&atEnd&&value.endsWith("\n")){
+event.preventDefault();
+inputEl.value=value.slice(0,-1);
+resizeMessageInput();
+$("form").requestSubmit();
+}
 });
 
 $("switchBtn").addEventListener("click",()=>{
-  signupMode=!signupMode;$("signupOnly").classList.toggle("hidden",!signupMode);
-  $("authBtn").textContent=signupMode?"Create Account":"Log In";
-  $("authSub").textContent=signupMode?"Create an account to join the chat":"Sign in to start chatting";
-  $("switchText").textContent=signupMode?"Already have an account?":"Need an account?";
-  $("switchBtn").textContent=signupMode?"Log in":"Register";
-  $("password").autocomplete=signupMode?"new-password":"current-password";$("err").textContent="";
+signupMode=!signupMode;$("signupOnly").classList.toggle("hidden",!signupMode);
+$("authBtn").textContent=signupMode?"Create Account":"Log In";
+$("authSub").textContent=signupMode?"Create an account to join the chat":"Sign in to start chatting";
+$("switchText").textContent=signupMode?"Already have an account?":"Need an account?";
+$("switchBtn").textContent=signupMode?"Log in":"Register";
+$("password").autocomplete=signupMode?"new-password":"current-password";$("err").textContent="";
 });
 
 $("authForm").addEventListener("submit",async e=>{
-  e.preventDefault();
-  $("err").textContent="";$("authBtn").disabled=true;
-  const email=$("email").value.trim(),password=$("password").value,username=$("username").value.trim();
-  try{
-    if(signupMode){
-      const {data,error}=await sb.auth.signUp({email,password,options:{data:{username:username||email.split("@")[0]}}});
-      if(error)throw error;
-      if(!data.session){$("err").style.color="#3ba55d";$("err").textContent="Check your email to confirm your account, then log in.";signupMode=false;$("switchBtn").click();return}
-    }else{
-      const {error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;
-    }
-  }catch(err){$("err").style.color="#f23f43";$("err").textContent=err.message||"Something went wrong."}
-  finally{$("authBtn").disabled=false}
+e.preventEvent();
+$("err").textContent="";$("authBtn").disabled=true;
+const email=$("email").value.trim(),password=$("password").value,username=$("username").value.trim();
+try{
+if(signupMode){
+const {data,error}=await sb.auth.signUp({email,password,options:{data:{username:username||email.split("@")[0]}}});
+if(error)throw error;
+if(!data.session){$("err").style.color="#3ba55d";$("err").textContent="Check your email to confirm your account, then log in.";signupMode=false;$("switchBtn").click();return}
+}else{
+const {error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;
+}
+}catch(err){$("err").style.color="#f23f43";$("err").textContent=err.message||"Something went wrong."}
+finally{$("authBtn").disabled=false}
 });
 
 $("logout").addEventListener("click",async()=>{
-  await clearPresence();
-  if(channel){sb.removeChannel(channel);channel=null}
-  if(typingChannel){sb.removeChannel(typingChannel);typingChannel=null}
-  await sb.auth.signOut();location.reload();
+await clearPresence();
+if(channel){sb.removeChannel(channel);channel=null}
+if(typingChannel){sb.removeChannel(typingChannel);typingChannel=null}
+await sb.auth.signOut();location.reload();
 });
 sb.auth.getSession().then(({data})=>{if(data.session)start(data.session.user)});
 sb.auth.onAuthStateChange((_event,session)=>{if(session&&!me)start(session.user)});
 
 async function start(user){
-  const meta=user.user_metadata||{};
-  me={id:user.id,email:(user.email||"").toLowerCase(),name:meta.username||meta.full_name||(user.email||"user").split("@")[0],avatarPath:meta.avatar_path||null,description:meta.description||""};
-  loadLastRead();$("auth").classList.add("hidden");
-  await loadMyProfile();await applyMyProfile();await loadRooms();await scanUnreadRooms();
-  subscribeToAllRooms();startPresence();
+const meta=user.user_metadata||{};
+me={id:user.id,email:(user.email||"").toLowerCase(),name:meta.username||meta.full_name||(user.email||"user").split("@")[0],avatarPath:meta.avatar_path||null,description:meta.description||""};
+loadLastRead();$("auth").classList.add("hidden");
+await loadMyProfile();await applyMyProfile();await loadRooms();await scanUnreadRooms();
+subscribeToAllRooms();startPresence();
 }
 
 async function removeInvite(invite){return sb.from("room_invites").delete().eq("room_slug",invite.room_slug).eq("email",me.email)}
 async function loadInvites(){
-  const box=$("inviteInbox");box.innerHTML="";
-  const {data:invites,error}=await sb.from("room_invites").select("room_slug,email").eq("email",me.email);
-  if(error){box.classList.remove("hidden");box.textContent="Could not load room invites: "+error.message;return}
-  if(!invites?.length){box.classList.add("hidden");return}
-  box.classList.remove("hidden");
-  for(const invite of invites){
-    const room=rooms.find(r=>r.slug===invite.room_slug);
-    const card=document.createElement("div");card.className="inviteCard";
-    const text=document.createElement("div");text.className="inviteText";text.innerHTML=`Invitation to <strong>${escapeHtml(room?.name||invite.room_slug)}</strong>`;
-    const actions=document.createElement("div");actions.className="inviteActions";
-    const accept=document.createElement("button");accept.className="accept";accept.textContent="Join";accept.addEventListener("click",()=>acceptInvite(invite,card));
-    const dismiss=document.createElement("button");dismiss.textContent="Dismiss";dismiss.addEventListener("click",()=>dismissInvite(invite,card));
-    actions.append(accept,dismiss);card.append(text,actions);box.appendChild(card);
-  }
+const box=$("inviteInbox");box.innerHTML="";
+const {data:invites,error}=await sb.from("room_invites").select("room_slug,email").eq("email",me.email);
+if(error){box.classList.remove("hidden");box.textContent="Could not load room invites: "+error.message;return}
+if(!invites?.length){box.classList.add("hidden");return}
+box.classList.remove("hidden");
+for(const invite of invites){
+const room=rooms.find(r=>r.slug===invite.room_slug);
+const card=document.createElement("div");card.className="inviteCard";
+const text=document.createElement("div");text.className="inviteText";text.innerHTML=`Invitation to <strong>${escapeHtml(room?.name||invite.room_slug)}</strong>`;
+const actions=document.createElement("div");actions.className="inviteActions";
+const accept=document.createElement("button");accept.className="accept";accept.textContent="Join";accept.addEventListener("click",()=>acceptInvite(invite,card));
+const dismiss=document.createElement("button");dismiss.textContent="Dismiss";dismiss.addEventListener("click",()=>dismissInvite(invite,card));
+actions.append(accept,dismiss);card.append(text,actions);box.appendChild(card);
+}
 }
 async function acceptInvite(invite,card){
-  const button=card.querySelector(".accept");button.disabled=true;
-  const {error}=await sb.from("room_members").insert({room_slug:invite.room_slug,user_id:me.id});
-  if(error&&error.code!=="23505"){button.disabled=false;card.querySelector(".inviteText").textContent="Could not join: "+error.message;return}
-  const {error:deleteError}=await removeInvite(invite);
-  if(deleteError){card.querySelector(".inviteText").textContent="Joined; invitation could not be cleared.";return}
-  await loadRooms();await loadInvites();await joinRoom(invite.room_slug);await scanUnreadRooms();
+const button=card.querySelector(".accept");button.disabled=true;
+const {error}=await sb.from("room_members").insert({room_slug:invite.room_slug,user_id:me.id});
+if(error&&error.code!=="23505"){button.disabled=false;card.querySelector(".inviteText").textContent="Could not join: "+error.message;return}
+const {error:deleteError}=await removeInvite(invite);
+if(deleteError){card.querySelector(".inviteText").textContent="Joined; invitation could not be cleared.";return}
+await loadRooms();await loadInvites();await joinRoom(invite.room_slug);await scanUnreadRooms();
 }
 async function dismissInvite(invite,card){
-  const button=card.querySelector(".inviteActions button:last-child");button.disabled=true;
-  const {error}=await removeInvite(invite);
-  if(error){button.disabled=false;card.querySelector(".inviteText").textContent="Could not dismiss: "+error.message;return}
-  card.remove();if(!$("inviteInbox").children.length)$("inviteInbox").classList.add("hidden");
+const button=card.querySelector(".inviteActions button:last-child");button.disabled=true;
+const {error}=await removeInvite(invite);
+if(error){button.disabled=false;card.querySelector(".inviteText").textContent="Could not dismiss: "+error.message;return}
+card.remove();if(!$("inviteInbox").children.length)$("inviteInbox").classList.add("hidden");
 }
 
 async function loadRooms(){
-  const {data,error}=await sb.from("chat_rooms").select("slug,name,is_public,created_by,avatar_path").order("created_at",{ascending:true});
-  if(error){renderSystem("Could not load rooms: "+error.message);return}
-  const {data:members,error:membersError}=await sb.from("room_members").select("room_slug").eq("user_id",me.id);
-  if(membersError){renderSystem("Could not load your group memberships: "+membersError.message);return}
-  const memberSlugs=new Set((members||[]).map(member=>member.room_slug));
-  rooms=(data||[]).filter(room=>room.is_public||memberSlugs.has(room.slug));buildRooms();
-  if(!rooms.some(r=>r.slug===currentRoom))currentRoom=rooms.some(r=>r.slug==="general")?"general":(rooms[0]?.slug||"");
-  if(currentRoom)await joinRoom(currentRoom);
-  else{currentRoomInfo=null;messagesEl.innerHTML="";renderSystem("You are not in any groups yet. Accept an invitation or create a group.")}
-  await loadInvites();
+const {data,error}=await sb.from("chat_rooms").select("slug,name,is_public,created_by,avatar_path").order("created_at",{ascending:true});
+if(error){renderSystem("Could not load rooms: "+error.message);return}
+const {data:members,error:membersError}=await sb.from("room_members").select("room_slug").eq("user_id",me.id);
+if(membersError){renderSystem("Could not load your group memberships: "+membersError.message);return}
+const memberSlugs=new Set((members||[]).map(member=>member.room_slug));
+rooms=(data||[]).filter(room=>room.is_public||memberSlugs.has(room.slug));buildRooms();
+if(!rooms.some(r=>r.slug===currentRoom))currentRoom=rooms.some(r=>r.slug==="general")?"general":(rooms[0]?.slug||"");
+if(currentRoom)await joinRoom(currentRoom);
+else{currentRoomInfo=null;messagesEl.innerHTML="";renderSystem("You are not in any groups yet. Accept an invitation or create a group.")}
+await loadInvites();
 }
 
 function buildRooms(){
-  roomsEl.innerHTML="";
-  rooms.forEach(room=>{
-    const button=document.createElement("button");button.className="room"+(room.slug===currentRoom?" active":"");button.type="button";
-    const pic=document.createElement("span");pic.className="roomPic";setGroupAvatar(pic,room);
-    const name=document.createElement("span");name.className="roomName";name.textContent="# "+room.name;
-    const dot=document.createElement("span");dot.className="unreadDot";dot.dataset.room=room.slug;dot.classList.toggle("hidden",!unreadRooms.has(room.slug));
-    button.append(pic,name,dot);button.addEventListener("click",()=>joinRoom(room.slug));roomsEl.appendChild(button);
-  });
+roomsEl.innerHTML="";
+rooms.forEach(room=>{
+const button=document.createElement("button");button.className="room"+(room.slug===currentRoom?" active":"");button.type="button";
+const pic=document.createElement("span");pic.className="roomPic";setGroupAvatar(pic,room);
+const name=document.createElement("span");name.className="roomName";name.textContent="# "+room.name;
+const dot=document.createElement("span");dot.className="unreadDot";dot.dataset.room=room.slug;dot.classList.toggle("hidden",!unreadRooms.has(room.slug));
+button.append(pic,name,dot);button.addEventListener("click",()=>joinRoom(room.slug));roomsEl.appendChild(button);
+});
 }
 function updateUnreadDots(){document.querySelectorAll(".unreadDot").forEach(dot=>dot.classList.toggle("hidden",!unreadRooms.has(dot.dataset.room)))}
 async function scanUnreadRooms(){
-  if(!me||!rooms.length)return;unreadRooms.clear();
-  await Promise.all(rooms.map(async room=>{
-    let query=sb.from("messages").select("id",{count:"exact",head:true}).eq("room",room.slug);
-    if(lastRead[room.slug])query=query.gt("created_at",lastRead[room.slug]);
-    const {count,error}=await query;if(!error&&count>0)unreadRooms.add(room.slug);
-  }));
-  unreadRooms.delete(currentRoom);updateUnreadDots();
+if(!me||!rooms.length)return;unreadRooms.clear();
+await Promise.all(rooms.map(async room=>{
+let query=sb.from("messages").select("id",{count:"exact",head:true}).eq("room",room.slug);
+if(lastRead[room.slug])query=query.gt("created_at",lastRead[room.slug]);
+const {count,error}=await query;if(!error&&count>0)unreadRooms.add(room.slug);
+}));
+unreadRooms.delete(currentRoom);updateUnreadDots();
 }
 let allRoomsChannel=null;
 function subscribeToAllRooms(){
-  if(allRoomsChannel)sb.removeChannel(allRoomsChannel);
-  allRoomsChannel=sb.channel("all-rooms:"+me.id)
-    .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages"},payload=>{
-      const message=payload.new;if(!message||message.user_id===me.id)return;
-      if(message.room===currentRoom)markRoomRead(currentRoom);
-      else{unreadRooms.add(message.room);updateUnreadDots()}
-    }).subscribe();
+if(allRoomsChannel)sb.removeChannel(allRoomsChannel);
+allRoomsChannel=sb.channel("all-rooms:"+me.id)
+.on("postgres_changes",{event:"INSERT",schema:"public",table:"messages"},payload=>{
+const message=payload.new;if(!message||message.user_id===me.id)return;
+if(message.room===currentRoom)markRoomRead(currentRoom);
+else{unreadRooms.add(message.room);updateUnreadDots()}
+}).subscribe();
 }
 function markRoomRead(roomSlug){
-  if(!roomSlug)return;
-  unreadRooms.delete(roomSlug);lastRead[roomSlug]=new Date().toISOString();saveLastRead();updateUnreadDots();
+if(!roomSlug)return;
+unreadRooms.delete(roomSlug);lastRead[roomSlug]=new Date().toISOString();saveLastRead();updateUnreadDots();
 }
 
 let typingChannel=null,typingReady=false,typingTimeout=null,typingSendAt=0;
 const typingUsers=new Map(),typingExpiryTimers=new Map();
 function renderTypingIndicator(){
-  const names=[...typingUsers.values()].map(item=>item.name);
-  $("typingIndicator").textContent=!names.length?"":names.length===1?`${names[0]} is typing…`:names.length===2?`${names[0]} and ${names[1]} are typing…`:`${names.length} people are typing…`;
+const names=[...typingUsers.values()].map(item=>item.name);
+$("typingIndicator").textContent=!names.length?"":names.length===1?`${names[0]} is typing…`:names.length===2?`${names[0]} and ${names[1]} are typing…`:`${names.length} people are typing…`;
 }
 function receiveTyping(payload){
-  if(!payload||payload.user_id===me?.id)return;
-  clearTimeout(typingExpiryTimers.get(payload.user_id));typingExpiryTimers.delete(payload.user_id);
-  if(!payload.isTyping)typingUsers.delete(payload.user_id);
-  else{
-    typingUsers.set(payload.user_id,{name:payload.name||"Someone"});
-    typingExpiryTimers.set(payload.user_id,setTimeout(()=>{typingUsers.delete(payload.user_id);typingExpiryTimers.delete(payload.user_id);renderTypingIndicator()},4000));
-  }
-  renderTypingIndicator();
+if(!payload||payload.user_id===me?.id)return;
+clearTimeout(typingExpiryTimers.get(payload.user_id));typingExpiryTimers.delete(payload.user_id);
+if(!payload.isTyping)typingUsers.delete(payload.user_id);
+else{
+typingUsers.set(payload.user_id,{name:payload.name||"Someone"});
+typingExpiryTimers.set(payload.user_id,setTimeout(()=>{typingUsers.delete(payload.user_id);typingExpiryTimers.delete(payload.user_id);renderTypingIndicator()},4000));
+}
+renderTypingIndicator();
 }
 function sendTyping(isTyping){
-  if(typingChannel&&typingReady&&me)typingChannel.send({type:"broadcast",event:"typing",payload:{user_id:me.id,name:me.name,isTyping}});
+if(typingChannel&&typingReady&&me)typingChannel.send({type:"broadcast",event:"typing",payload:{user_id:me.id,name:me.name,isTyping}});
 }
 async function startTypingChannel(roomSlug){
-  if(typingChannel)await sb.removeChannel(typingChannel);
-  typingChannel=sb.channel("typing:"+roomSlug);typingReady=false;
-  typingChannel.on("broadcast",{event:"typing"},({payload})=>receiveTyping(payload)).subscribe(status=>{if(status==="SUBSCRIBED")typingReady=true});
+if(typingChannel)await sb.removeChannel(typingChannel);
+typingChannel=sb.channel("typing:"+roomSlug);typingReady=false;
+typingChannel.on("broadcast",{event:"typing"},({payload})=>receiveTyping(payload)).subscribe(status=>{if(status==="SUBSCRIBED")typingReady=true});
 }
 inputEl.addEventListener("input",()=>{
-  if(!inputEl.value.trim()){clearTimeout(typingTimeout);sendTyping(false);return}
-  if(Date.now()-typingSendAt>1500){typingSendAt=Date.now();sendTyping(true)}
-  clearTimeout(typingTimeout);typingTimeout=setTimeout(()=>sendTyping(false),2500);
+if(!inputEl.value.trim()){clearTimeout(typingTimeout);sendTyping(false);return}
+if(Date.now()-typingSendAt>1500){typingSendAt=Date.now();sendTyping(true)}
+clearTimeout(typingTimeout);typingTimeout=setTimeout(()=>sendTyping(false),2500);
 });
 inputEl.addEventListener("blur",()=>{clearTimeout(typingTimeout);sendTyping(false)});
 
@@ -391,367 +414,458 @@ const onlineUserIds=new Set();
 let presenceSessionKey=null;
 
 function startPresence(){
-  if(!me)return;
-  if(presenceChannel)sb.removeChannel(presenceChannel);
-  presenceSessionKey=`${me.id}:${crypto.randomUUID()}`;
-  presenceChannel=sb.channel("unmute-presence-v2",{config:{presence:{key:presenceSessionKey}}});
-  presenceChannel
-    .on("presence",{event:"sync"},refreshOnlineUsers)
-    .on("presence",{event:"join"},refreshOnlineUsers)
-    .on("presence",{event:"leave"},refreshOnlineUsers)
-    .subscribe(async status=>{
-      if(status==="SUBSCRIBED"){
-        await presenceChannel.track({user_id:me.id,name:me.name,online_at:new Date().toISOString()});
-        refreshOnlineUsers();
-      }
-    });
+if(!me)return;
+if(presenceChannel)sb.removeChannel(presenceChannel);
+presenceSessionKey=`${me.id}:${crypto.randomUUID()}`;
+presenceChannel=sb.channel("unmute-presence-v2",{config:{presence:{key:presenceSessionKey}}});
+presenceChannel
+.on("presence",{event:"sync"},refreshOnlineUsers)
+.on("presence",{event:"join"},refreshOnlineUsers)
+.on("presence",{event:"leave"},refreshOnlineUsers)
+.subscribe(async status=>{
+if(status==="SUBSCRIBED"){
+await presenceChannel.track({user_id:me.id,name:me.name,online_at:new Date().toISOString()});
+refreshOnlineUsers();
+}
+});
 }
 function refreshOnlineUsers(){
-  onlineUserIds.clear();
-  if(presenceChannel){
-    const state=presenceChannel.presenceState();
-    for(const [key,metas] of Object.entries(state)){
-      for(const meta of metas||[]){
-        if(meta.user_id)onlineUserIds.add(meta.user_id);
-        else if(key)onlineUserIds.add(key.split(":")[0]);
-      }
-    }
-  }
-  updateUserStatus();
+onlineUserIds.clear();
+if(presenceChannel){
+const state=presenceChannel.presenceState();
+for(const [key,metas] of Object.entries(state)){
+for(const meta of metas||[]){
+if(meta.user_id)onlineUserIds.add(meta.user_id);
+else if(key)onlineUserIds.add(key.split(":")[0]);
+}
+}
+}
+updateUserStatus();
 }
 async function clearPresence(){
-  if(!presenceChannel)return;
-  try{await presenceChannel.untrack()}catch{}
-  await sb.removeChannel(presenceChannel);
-  presenceChannel=null;presenceSessionKey=null;onlineUserIds.clear();updateUserStatus();
+if(!presenceChannel)return;
+try{await presenceChannel.untrack()}catch{}
+await sb.removeChannel(presenceChannel);
+presenceChannel=null;presenceSessionKey=null;onlineUserIds.clear();updateUserStatus();
 }
 document.addEventListener("visibilitychange",()=>{
-  if(document.visibilityState==="visible"&&presenceChannel&&me){
-    presenceChannel.track({user_id:me.id,name:me.name,online_at:new Date().toISOString()}).then(refreshOnlineUsers);
-  }
+if(document.visibilityState==="visible"&&presenceChannel&&me){
+presenceChannel.track({user_id:me.id,name:me.name,online_at:new Date().toISOString()}).then(refreshOnlineUsers);
+}
 });
 
 async function joinRoom(roomSlug){
-  if(channel){sb.removeChannel(channel);channel=null}
-  const room=rooms.find(r=>r.slug===roomSlug);if(!room)return;
-  currentRoom=roomSlug;currentRoomInfo=room;seen.clear();unreadRooms.delete(roomSlug);markRoomRead(roomSlug);
-  messageEls.clear();reactionRows.clear();reactionMenu.classList.add("hidden");messagesEl.innerHTML="";
-  typingUsers.clear();typingExpiryTimers.forEach(timer=>clearTimeout(timer));typingExpiryTimers.clear();renderTypingIndicator();
-  inputEl.placeholder=`Message #${room.name}`;$("roomTitle").textContent="# "+room.name;
-  $("inviteButton").classList.toggle("hidden",room.is_public||room.created_by!==me.id);
-  $("groupPhotoButton").classList.toggle("hidden",room.created_by!==me.id);
-  const isDefault=DEFAULT_ROOM_SLUGS.has(room.slug);
-  $("renameGroupButton").classList.toggle("hidden",isDefault||room.created_by!==me.id);
-  $("leaveGroupButton").classList.toggle("hidden",isDefault||room.is_public);
-  setGroupAvatar($("groupAvatar"),room);
-  [...roomsEl.children].forEach((button,i)=>button.classList.toggle("active",rooms[i]?.slug===roomSlug));
-  updateUnreadDots();await startTypingChannel(roomSlug);
+if(channel){sb.removeChannel(channel);channel=null}
+const room=rooms.find(r=>r.slug===roomSlug);if(!room)return;
+currentRoom=roomSlug;currentRoomInfo=room;seen.clear();unreadRooms.delete(roomSlug);markRoomRead(roomSlug);
+messageEls.clear();reactionRows.clear();reactionMenu.classList.add("hidden");messagesEl.innerHTML="";
+typingUsers.clear();typingExpiryTimers.forEach(timer=>clearTimeout(timer));typingExpiryTimers.clear();renderTypingIndicator();
+inputEl.placeholder=`Message #${room.name}`;$("roomTitle").textContent="# "+room.name;
+$("inviteButton").classList.toggle("hidden",room.is_public||room.created_by!==me.id);
+$("groupPhotoButton").classList.toggle("hidden",room.created_by!==me.id);
+const isDefault=DEFAULT_ROOM_SLUGS.has(room.slug);
+$("renameGroupButton").classList.toggle("hidden",isDefault||room.created_by!==me.id);
+$("leaveGroupButton").classList.toggle("hidden",isDefault||room.is_public);
+setGroupAvatar($("groupAvatar"),room);
+[...roomsEl.children].forEach((button,i)=>button.classList.toggle("active",rooms[i]?.slug===roomSlug));
+updateUnreadDots();await startTypingChannel(roomSlug);
 
-  const pageSize=100,data=[];
-  let from=0,error=null;
-  while(true){
-    const result=await sb.from("messages")
-      .select("id,user_id,author,author_avatar_url,body,created_at")
-      .eq("room",roomSlug).order("created_at",{ascending:true}).order("id",{ascending:true})
-      .range(from,from+pageSize-1);
-    if(result.error){error=result.error;break}
-    const page=result.data||[];data.push(...page);
-    if(page.length<pageSize)break;
-    from+=pageSize;
-  }
-  if(error)renderSystem("Could not load messages: "+error.message);
-  else if(!data.length)renderSystem(`This is the start of #${room.name}.`);
-  else{data.forEach(addMessage);await loadRoomReactions(data.map(message=>message.id))}
-  scrollDown();
-  channel=sb.channel("room:"+roomSlug)
-    .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:`room=eq.${roomSlug}`},payload=>{addMessage(payload.new);scrollDown();markRoomRead(roomSlug)})
-    .on("postgres_changes",{event:"DELETE",schema:"public",table:"messages"},payload=>{
-      const id=payload.old?.id;
-      if(id&&messageEls.has(id))removeMessageFromView(id);
-    })
-    .on("postgres_changes",{event:"*",schema:"public",table:"message_reactions"},payload=>{
-      const id=payload.new?.message_id||payload.old?.message_id;if(id&&messageEls.has(id))refreshMessageReactions(id);
-    }).subscribe();
+const pageSize=100,data=[];
+let from=0,error=null;
+while(true){
+const result=await sb.from("messages")
+.select("id,user_id,author,author_avatar_url,body,created_at")
+.eq("room",roomSlug).order("created_at",{ascending:true}).order("id",{ascending:true})
+.range(from,from+pageSize-1);
+if(result.error){error=result.error;break}
+const page=result.data||[];data.push(...page);
+if(page.length<pageSize)break;
+from+=pageSize;
+}
+if(error)renderSystem("Could not load messages: "+error.message);
+else if(!data.length)renderSystem(`This is the start of #${room.name}.`);
+else{data.forEach(addMessage);await loadRoomReactions(data.map(message=>message.id))}
+scrollDown();
+channel=sb.channel("room:"+roomSlug)
+.on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:`room=eq.${roomSlug}`},payload=>{addMessage(payload.new);scrollDown();markRoomRead(roomSlug)})
+.on("postgres_changes",{event:"DELETE",schema:"public",table:"messages"},payload=>{
+const id=payload.old?.id;
+if(id&&messageEls.has(id))removeMessageFromView(id);
+})
+.on("postgres_changes",{event:"*",schema:"public",table:"message_reactions"},payload=>{
+const id=payload.new?.message_id||payload.old?.message_id;if(id&&messageEls.has(id))refreshMessageReactions(id);
+}).subscribe();
 }
 
 async function openGroupMembers(){
-  if(!currentRoomInfo)return;
-  const roomSlug=currentRoom;
-  $("groupMembersTitle").textContent=`Members of #${currentRoomInfo.name}`;
-  $("groupMembersSubtitle").textContent="Group members can see each other's email addresses.";
-  $("groupMembersList").replaceChildren();
-  const loading=document.createElement("div");loading.className="groupMembersMessage";loading.textContent="Loading members…";$("groupMembersList").appendChild(loading);
-  $("groupMembersModal").classList.remove("hidden");
-  const {data,error}=await sb.rpc("get_room_members",{p_room_slug:roomSlug});
-  if(currentRoom!==roomSlug||$("groupMembersModal").classList.contains("hidden"))return;
-  const list=$("groupMembersList");list.replaceChildren();
-  if(error){
-    const message=document.createElement("div");message.className="groupMembersMessage";
-    message.textContent="Could not load members. Check that the Supabase SQL function has been installed and that you have access to this room.";
-    list.appendChild(message);return;
-  }
-  if(!data?.length){
-    const message=document.createElement("div");message.className="groupMembersMessage";message.textContent="No members found.";
-    list.appendChild(message);return;
-  }
-  for(const member of data){
-    const row=document.createElement("div");row.className="groupMember";
-    const avatar=document.createElement("div");avatar.className="avatar";setAvatar(avatar,member.display_name,member.avatar_path);
-    const info=document.createElement("div");info.className="groupMemberInfo";
-    const name=document.createElement("div");name.className="groupMemberName";name.textContent=member.display_name||"User";
-    const email=document.createElement("div");email.className="groupMemberEmail";email.textContent=`(${member.email||"No email available"})`;
-    info.append(name,email);row.append(avatar,info);list.appendChild(row);
-  }
+if(!currentRoomInfo)return;
+const roomSlug=currentRoom;
+$("groupMembersTitle").textContent=`Members of #${currentRoomInfo.name}`;
+$("groupMembersSubtitle").textContent="Group members can see each other's email addresses.";
+$("groupMembersList").replaceChildren();
+const loading=document.createElement("div");loading.className="groupMembersMessage";loading.textContent="Loading members…";$("groupMembersList").appendChild(loading);
+$("groupMembersModal").classList.remove("hidden");
+const {data,error}=await sb.rpc("get_room_members",{p_room_slug:roomSlug});
+if(currentRoom!==roomSlug||$("groupMembersModal").classList.contains("hidden"))return;
+const list=$("groupMembersList");list.replaceChildren();
+if(error){
+const message=document.createElement("div");message.className="groupMembersMessage";
+message.textContent="Could not load members. Check that the Supabase SQL function has been installed and that you have access to this room.";
+list.appendChild(message);return;
+}
+if(!data?.length){
+const message=document.createElement("div");message.className="groupMembersMessage";message.textContent="No members found.";
+list.appendChild(message);return;
+}
+for(const member of data){
+const row=document.createElement("div");row.className="groupMember";
+const avatar=document.createElement("div");avatar.className="avatar";setAvatar(avatar,member.display_name,member.avatar_path);
+const info=document.createElement("div");info.className="groupMemberInfo";
+const name=document.createElement("div");name.className="groupMemberName";name.textContent=member.display_name||"User";
+const email=document.createElement("div");email.className="groupMemberEmail";email.textContent=`(${member.email||"No email available"})`;
+info.append(name,email);row.append(avatar,info);list.appendChild(row);
+}
 }
 $("roomTitle").addEventListener("click",openGroupMembers);
 $("closeGroupMembers").addEventListener("click",()=>$("groupMembersModal").classList.add("hidden"));
 $("groupMembersModal").addEventListener("click",event=>{if(event.target===$("groupMembersModal"))$("groupMembersModal").classList.add("hidden")});
 
 function openGroupAction(action){
-  if(!currentRoomInfo)return;
-  pendingGroupAction=action;$("groupActionErr").textContent="";
-  $("renameGroupField").classList.toggle("hidden",action!=="rename");
-  if(action==="leave"){
-    $("groupActionTitle").textContent="Leave this group?";
-    $("groupActionText").textContent=`You will leave #${currentRoomInfo.name}. The group and its other members will stay. Someone can invite you back later.`;
-    $("confirmGroupAction").textContent="Leave group";$("confirmGroupAction").className="danger";
-  }else{
-    $("groupActionTitle").textContent="Rename this group";
-    $("groupActionText").textContent=`Change the name shown for #${currentRoomInfo.name}. Group messages and members will stay.`;
-    $("confirmGroupAction").textContent="Save name";$("confirmGroupAction").className="primary";$("renameGroupInput").value=currentRoomInfo.name;
-  }
-  $("groupActionModal").classList.remove("hidden");if(action==="rename")$("renameGroupInput").focus();
+if(!currentRoomInfo)return;
+pendingGroupAction=action;$("groupActionErr").textContent="";
+$("renameGroupField").classList.toggle("hidden",action!=="rename");
+if(action==="leave"){
+$("groupActionTitle").textContent="Leave this group?";
+$("groupActionText").textContent=`You will leave #${currentRoomInfo.name}. The group and its other members will stay. Someone can invite you back later.`;
+$("confirmGroupAction").textContent="Leave group";$("confirmGroupAction").className="danger";
+}else{
+$("groupActionTitle").textContent="Rename this group";
+$("groupActionText").textContent=`Change the name shown for #${currentRoomInfo.name}. Group messages and members will stay.`;
+$("confirmGroupAction").textContent="Save name";$("confirmGroupAction").className="primary";$("renameGroupInput").value=currentRoomInfo.name;
+}
+$("groupActionModal").classList.remove("hidden");if(action==="rename")$("renameGroupInput").focus();
 }
 $("leaveGroupButton").addEventListener("click",()=>openGroupAction("leave"));
 $("renameGroupButton").addEventListener("click",()=>openGroupAction("rename"));
 $("cancelGroupAction").addEventListener("click",()=>{pendingGroupAction=null;$("groupActionModal").classList.add("hidden")});
 $("confirmGroupAction").addEventListener("click",async()=>{
-  if(!currentRoomInfo||!pendingGroupAction)return;
-  const action=pendingGroupAction,roomSlug=currentRoom,roomName=currentRoomInfo.name,button=$("confirmGroupAction");
-  button.disabled=true;$("groupActionErr").textContent="";
-  try{
-    if(action==="leave"){
-      const {error}=await sb.from("room_members").delete().eq("room_slug",roomSlug).eq("user_id",me.id);if(error)throw error;
-      pendingGroupAction=null;$("groupActionModal").classList.add("hidden");currentRoom="";await loadRooms();renderSystem(`You left #${roomName}. The group and its other members were not deleted.`);
-    }else{
-      if(DEFAULT_ROOM_SLUGS.has(roomSlug))throw new Error("This built-in group cannot be renamed.");
-      const newName=$("renameGroupInput").value.trim();if(!newName)throw new Error("Enter a group name.");
-      const {data,error}=await sb.from("chat_rooms").update({name:newName}).eq("slug",roomSlug).eq("created_by",me.id).select("slug,name,is_public,created_by,avatar_path").maybeSingle();
-      if(error)throw error;if(!data)throw new Error("The group was not renamed.");
-      rooms=rooms.map(room=>room.slug===roomSlug?data:room);currentRoomInfo=data;
-      $("roomTitle").textContent="# "+data.name;inputEl.placeholder=`Message #${data.name}`;buildRooms();
-      pendingGroupAction=null;$("groupActionModal").classList.add("hidden");
-    }
-  }catch(error){$("groupActionErr").textContent=error.message||"That action could not be completed."}
-  finally{button.disabled=false}
+if(!currentRoomInfo||!pendingGroupAction)return;
+const action=pendingGroupAction,roomSlug=currentRoom,roomName=currentRoomInfo.name,button=$("confirmGroupAction");
+button.disabled=true;$("groupActionErr").textContent="";
+try{
+if(action==="leave"){
+const {error}=await sb.from("room_members").delete().eq("room_slug",roomSlug).eq("user_id",me.id);if(error)throw error;
+pendingGroupAction=null;$("groupActionModal").classList.add("hidden");currentRoom="";await loadRooms();renderSystem(`You left #${roomName}. The group and its other members were not deleted.`);
+}else{
+if(DEFAULT_ROOM_SLUGS.has(roomSlug))throw new Error("This built-in group cannot be renamed.");
+const newName=$("renameGroupInput").value.trim();if(!newName)throw new Error("Enter a group name.");
+const {data,error}=await sb.from("chat_rooms").update({name:newName}).eq("slug",roomSlug).eq("created_by",me.id).select("slug,name,is_public,created_by,avatar_path").maybeSingle();
+if(error)throw error;if(!data)throw new Error("The group was not renamed.");
+rooms=rooms.map(room=>room.slug===roomSlug?data:room);currentRoomInfo=data;
+$("roomTitle").textContent="# "+data.name;inputEl.placeholder=`Message #${data.name}`;buildRooms();
+pendingGroupAction=null;$("groupActionModal").classList.add("hidden");
+}
+}catch(error){$("groupActionErr").textContent=error.message||"That action could not be completed."}
+finally{button.disabled=false}
 });
 
-$("attachButton").addEventListener("click",()=>fileInput.click());
-fileInput.addEventListener("change",()=>{
-  const list=$("pendingAttachments");list.replaceChildren();
-  for(const file of [...fileInput.files]){
-    const chip=document.createElement("div");chip.className="pendingAttachment";
-    chip.textContent=`📎 ${file.name}`;chip.title=`${file.name} (${formatFileSize(file.size)})`;list.appendChild(chip);
-  }
+function renderPendingAttachments(){
+const list=$("pendingAttachments");
+list.replaceChildren();
+for(const file of [...fileInput.files]){
+const chip=document.createElement("div");
+chip.className="pendingAttachment";
+chip.textContent=`📎 ${file.name}`;
+chip.title=`${file.name} (${formatFileSize(file.size)})`;
+list.appendChild(chip);
+}
+if(pendingLink){
+const chip=document.createElement("div");
+chip.className="pendingAttachment pendingLink";
+const label=document.createElement("span");
+label.textContent=`🔗 ${pendingLink.name}`;
+label.title=pendingLink.url;
+const remove=document.createElement("button");
+remove.type="button";
+remove.textContent="×";
+remove.setAttribute("aria-label","Remove link");
+remove.addEventListener("click",()=>{
+pendingLink=null;
+renderPendingAttachments();
 });
+chip.append(label,remove);
+list.appendChild(chip);
+}
+}
+
+$("attachButton").addEventListener("click",event=>{
+event.stopPropagation();
+$("attachMenu").classList.toggle("hidden");
+});
+$("chooseFiles").addEventListener("click",()=>{
+$("attachMenu").classList.add("hidden");
+fileInput.click();
+});
+$("chooseLink").addEventListener("click",()=>{
+$("attachMenu").classList.add("hidden");
+$("linkNameInput").value="";
+$("linkUrlInput").value="";
+$("linkErr").textContent="";
+$("linkModal").classList.remove("hidden");
+$("linkNameInput").focus();
+});
+$("cancelLink").addEventListener("click",()=>$("linkModal").classList.add("hidden"));
+
+$("saveLink").addEventListener("click",()=>{
+const name=$("linkNameInput").value.trim();
+let rawUrl=$("linkUrlInput").value.trim();
+if(!name){$("linkErr").textContent="Enter a name for the link.";return}
+if(!rawUrl){$("linkErr").textContent="Enter the link URL.";return}
+if(!/^https?:\/\//i.test(rawUrl))rawUrl=`https://${rawUrl}`;
+let url;
+try{url=new URL(rawUrl)}catch{$("linkErr").textContent="Enter a valid link URL.";return}
+if(url.protocol!=="http:"&&url.protocol!=="https:"){ $("linkErr").textContent="Links must start with http:// or https://.";return }
+pendingLink={name,url:url.href};
+renderPendingAttachments();
+$("linkModal").classList.add("hidden");
+});
+
+fileInput.addEventListener("change",renderPendingAttachments);
+document.addEventListener("click",event=>{
+if(!$("attachMenu").contains(event.target)&&event.target!==$("attachButton")){
+$("attachMenu").classList.add("hidden");
+}
+});
+
 function formatFileSize(bytes){
-  if(bytes<1024)return `${bytes} B`;
-  if(bytes<1024*1024)return `${(bytes/1024).toFixed(1)} KB`;
-  return `${(bytes/1024/1024).toFixed(1)} MB`;
+if(bytes<1024)return `${bytes} B`;
+if(bytes<1024*1024)return `${(bytes/1024).toFixed(1)} KB`;
+return `${(bytes/1024/1024).toFixed(1)} MB`;
 }
+
 async function uploadChatFiles(files){
-  const attachments=[];
-  for(const file of files){
-    if(file.size>25*1024*1024)throw new Error(`${file.name} is too large. The limit is 25 MB per file.`);
-    const safeName=file.name.replace(/[^\w.-]/g,"_"),path=`${me.id}/${crypto.randomUUID()}-${safeName}`;
-    const {error}=await sb.storage.from("chat-attachments").upload(path,file,{contentType:file.type||"application/octet-stream",upsert:false});
-    if(error)throw error;
-    const {data}=sb.storage.from("chat-attachments").getPublicUrl(path);
-    attachments.push({name:file.name,url:data.publicUrl,type:file.type||"",size:file.size});
-  }
-  return attachments;
+const attachments=[];
+for(const file of files){
+if(file.size>25*1024*1024)throw new Error(`${file.name} is too large. The limit is 25 MB per file.`);
+const safeName=file.name.replace(/[^\w.-]/g,"_"),path=`${me.id}/${crypto.randomUUID()}-${safeName}`;
+const {error}=await sb.storage.from("chat-attachments").upload(path,file,{contentType:file.type||"application/octet-stream",upsert:false});
+if(error)throw error;
+const {data}=sb.storage.from("chat-attachments").getPublicUrl(path);
+attachments.push({name:file.name,url:data.publicUrl,type:file.type||"",size:file.size});
 }
+return attachments;
+}
+
 function renderMessageContent(container,bodyText){
-  let parsed=null;
-  try{const item=JSON.parse(bodyText);if(item?.format==="unmute-attachments-v1")parsed=item}catch{}
-  if(!parsed){
-    const text=document.createElement("div");text.className="text";text.textContent=filterMessageText(bodyText);container.appendChild(text);return;
-  }
-  if(parsed.text){
-    const text=document.createElement("div");text.className="text";text.textContent=filterMessageText(parsed.text);container.appendChild(text);
-  }
-  if(!parsed.attachments?.length)return;
-  const wrap=document.createElement("div");wrap.className="messageAttachments";
-  for(const file of parsed.attachments){
-    const type=file.type||"";
-    if(type.startsWith("image/")){
-      const image=document.createElement("img");image.src=file.url;image.alt=file.name||"Shared image";image.loading="lazy";wrap.appendChild(image);
-    }else if(type.startsWith("video/")){
-      const video=document.createElement("video");video.src=file.url;video.controls=true;video.preload="metadata";video.setAttribute("aria-label",file.name||"Shared video");wrap.appendChild(video);
-    }else if(type.startsWith("audio/")){
-      const audio=document.createElement("audio");audio.src=file.url;audio.controls=true;audio.preload="metadata";wrap.appendChild(audio);
-    }else{
-      const link=document.createElement("a");link.className="attachmentLink";link.href=file.url;link.target="_blank";link.rel="noopener noreferrer";
-      link.textContent=`📎 ${file.name||"Download file"}${file.size?` (${formatFileSize(file.size)})`:""}`;wrap.appendChild(link);
-    }
-  }
-  container.appendChild(wrap);
+let parsed=null;
+try{const item=JSON.parse(bodyText);if(item?.format==="unmute-attachments-v1")parsed=item}catch{}
+if(!parsed){
+const text=document.createElement("div");
+text.className="text";
+text.textContent=filterMessageText(bodyText);
+container.appendChild(text);
+return;
+}
+if(parsed.text){
+const text=document.createElement("div");
+text.className="text";
+text.textContent=filterMessageText(parsed.text);
+container.appendChild(text);
+}
+const hasAttachments=parsed.attachments?.length;
+const hasLinks=parsed.links?.length;
+if(!hasAttachments&&!hasLinks)return;
+const wrap=document.createElement("div");
+wrap.className="messageAttachments";
+for(const file of parsed.attachments||[]){
+const type=file.type||"";
+if(type.startsWith("image/")){
+const image=document.createElement("img");image.src=file.url;image.alt=file.name||"Shared image";image.loading="lazy";wrap.appendChild(image);
+}else if(type.startsWith("video/")){
+const video=document.createElement("video");video.src=file.url;video.controls=true;video.preload="metadata";video.setAttribute("aria-label",file.name||"Shared video");wrap.appendChild(video);
+}else if(type.startsWith("audio/")){
+const audio=document.createElement("audio");audio.src=file.url;audio.controls=true;audio.preload="metadata";wrap.appendChild(audio);
+}else{
+const link=document.createElement("a");link.className="attachmentLink";link.href=file.url;link.target="_blank";link.rel="noopener noreferrer";
+link.textContent=`📎 ${file.name||"Download file"}${file.size?` (${formatFileSize(file.size)})`:""}`;wrap.appendChild(link);
+}
+}
+for(const item of parsed.links||[]){
+try{
+const url=new URL(item.url);
+if(url.protocol!=="http:"&&url.protocol!=="https:")continue;
+const link=document.createElement("a");
+link.className="sharedLink";
+link.href=url.href;
+link.target="_blank";
+link.rel="noopener noreferrer";
+link.textContent=item.name||url.href;
+wrap.appendChild(link);
+}catch{}
+}
+container.appendChild(wrap);
 }
 
 $("form").addEventListener("submit",async e=>{
-  e.preventDefault();
-  clearTimeout(typingTimeout);sendTyping(false);
-  const text=filterMessageText(inputEl.value.trim()),files=[...fileInput.files];
-  if((!text&&!files.length)||!me)return;
-  const button=$("send");button.disabled=true;
-  try{
-    let body=text;
-    if(files.length){
-      const attachments=await uploadChatFiles(files);
-      body=JSON.stringify({format:"unmute-attachments-v1",text,attachments});
-    }
-    const {error}=await sb.from("messages").insert({room:currentRoom,user_id:me.id,author:me.name,author_avatar_url:me.avatarPath,body});
-    if(error)throw error;
-    inputEl.value="";resizeMessageInput();fileInput.value="";$("pendingAttachments").replaceChildren();
-  }catch(error){renderSystem("Could not send: "+(error.message||"Something went wrong."))}
-  finally{button.disabled=false}
+e.preventDefault();
+clearTimeout(typingTimeout);sendTyping(false);
+const text=filterMessageText(inputEl.value.trim());
+const files=[...fileInput.files];
+const links=pendingLink?[pendingLink]:[];
+if((!text&&!files.length&&!links.length)||!me)return;
+const button=$("send");button.disabled=true;
+try{
+let body=text;
+if(files.length||links.length){
+const attachments=files.length?await uploadChatFiles(files):[];
+body=JSON.stringify({format:"unmute-attachments-v1",text,attachments,links});
+}
+const {error}=await sb.from("messages").insert({
+room:currentRoom,user_id:me.id,author:me.name,author_avatar_url:me.avatarPath,body
+});
+if(error)throw error;
+inputEl.value="";
+resizeMessageInput();
+fileInput.value="";
+pendingLink=null;
+$("pendingAttachments").replaceChildren();
+}catch(error){renderSystem("Could not send: "+(error.message||"Something went wrong."))}
+finally{button.disabled=false}
 });
 
 function removeMessageFromView(messageId){
-  const reactionBar=messageEls.get(messageId);
-  const messageEl=reactionBar?.closest(".msg");
-  if(messageEl)messageEl.remove();
-  messageEls.delete(messageId);
-  reactionRows.delete(messageId);
+const reactionBar=messageEls.get(messageId);
+const messageEl=reactionBar?.closest(".msg");
+if(messageEl)messageEl.remove();
+messageEls.delete(messageId);
+reactionRows.delete(messageId);
 }
 
 function addMessage(m){
-  if(seen.has(m.id))return;seen.add(m.id);
-  const last=messagesEl.querySelector(".msg:last-of-type");
-  const grouped=last&&last.dataset.user===m.user_id&&new Date(m.created_at)-new Date(last.dataset.time)<5*60*1000;
-  const el=document.createElement("div");el.className="msg"+(grouped?" grouped":"");
-  el.dataset.user=m.user_id;el.dataset.time=m.created_at;
-  el.addEventListener("contextmenu",event=>openReactionMenu(event,m.id));
-  let longPressTimer=null,longPressTriggered=false,pressStartX=0,pressStartY=0;
-  let swipeStart=null;
-  function isReactionExcludedTarget(target){return target instanceof Element&&target.closest(".avatar,.author,button,a,video,audio,input,textarea")}
-  el.addEventListener("pointerdown",event=>{
-    if(m.user_id===me?.id&&event.isPrimary&&!isReactionExcludedTarget(event.target)){
-      swipeStart={x:event.clientX,y:event.clientY};
-    }
-    if(event.pointerType!=="touch"||isReactionExcludedTarget(event.target))return;
-    pressStartX=event.clientX;pressStartY=event.clientY;
-    const x=event.clientX,y=event.clientY;clearTimeout(longPressTimer);
-    longPressTimer=setTimeout(()=>{
-      longPressTriggered=true;openReactionMenu({clientX:x,clientY:y},m.id);
-      setTimeout(()=>{longPressTriggered=false},1000);
-    },550);
-  });
-  el.addEventListener("pointermove",event=>{
-    if(Math.abs(event.clientX-pressStartX)>10||Math.abs(event.clientY-pressStartY)>10)clearTimeout(longPressTimer);
-  });
-  el.addEventListener("pointerup",event=>{
-    clearTimeout(longPressTimer);
-    if(!swipeStart)return;
-    const dx=event.clientX-swipeStart.x,dy=event.clientY-swipeStart.y;
-    swipeStart=null;
-    if(dx<-60&&Math.abs(dy)<50)el.classList.add("delete-revealed");
-  });
-  el.addEventListener("pointercancel",()=>{clearTimeout(longPressTimer);swipeStart=null});
-  el.addEventListener("click",event=>{
-    if(!window.matchMedia("(pointer: coarse)").matches||isReactionExcludedTarget(event.target))return;
-    if(longPressTriggered){longPressTriggered=false;return}
-    openReactionMenu(event,m.id);
-  });
-  const av=document.createElement("div");av.className="avatar clickable";setAvatar(av,m.author,m.author_avatar_url);
-  av.addEventListener("click",()=>openUserProfile(m.user_id,m.author,m.author_avatar_url));
-  const body=document.createElement("div");body.className="body";
-  if(!grouped){
-    const head=document.createElement("div");head.className="head";
-    const author=document.createElement("span");author.className="author";author.textContent=m.author;
-    author.addEventListener("click",()=>openUserProfile(m.user_id,m.author,m.author_avatar_url));
-    const time=document.createElement("span");time.className="time";time.textContent=formatTime(m.created_at);
-    head.append(author,time);body.appendChild(head);
-  }
-  renderMessageContent(body,m.body);
-  const reactionBar=document.createElement("div");reactionBar.className="reactionBar";body.appendChild(reactionBar);
-  el.append(av,body);
-
-  if(m.user_id===me?.id){
-    const deleteButton=document.createElement("button");
-    deleteButton.type="button";
-    deleteButton.className="msgDeleteButton";
-    deleteButton.textContent="🗑";
-    deleteButton.setAttribute("aria-label","Delete your message");
-    deleteButton.title="Delete message";
-    deleteButton.addEventListener("click",async event=>{
-      event.stopPropagation();
-      if(!window.confirm("Delete this message? This cannot be undone."))return;
-      deleteButton.disabled=true;
-      const {data,error}=await sb.from("messages")
-        .delete()
-        .eq("id",m.id)
-        .eq("user_id",me.id)
-        .select("id")
-        .maybeSingle();
-      if(error||!data){
-        deleteButton.disabled=false;
-        renderSystem("Could not delete the message: "+(error?.message||"You may not have permission."));
-        return;
-      }
-      removeMessageFromView(m.id);
-    });
-    el.appendChild(deleteButton);
-  }
-
-  messagesEl.appendChild(el);messageEls.set(m.id,reactionBar);renderReactionBar(m.id);
+if(seen.has(m.id))return;seen.add(m.id);
+const last=messagesEl.querySelector(".msg:last-of-type");
+const grouped=last&&last.dataset.user===m.user_id&&new Date(m.created_at)-new Date(last.dataset.time)<5*60*1000;
+const el=document.createElement("div");el.className="msg"+(grouped?" grouped":"");
+el.dataset.user=m.user_id;el.dataset.time=m.created_at;
+el.addEventListener("contextmenu",event=>openReactionMenu(event,m.id));
+let longPressTimer=null,longPressTriggered=false,pressStartX=0,pressStartY=0;
+let swipeStart=null;
+function isReactionExcludedTarget(target){return target instanceof Element&&target.closest(".avatar,.author,button,a,video,audio,input,textarea")}
+el.addEventListener("pointerdown",event=>{
+if(m.user_id===me?.id&&event.isPrimary&&!isReactionExcludedTarget(event.target)){swipeStart={x:event.clientX,y:event.clientY}}
+if(event.pointerType!=="touch"||isReactionExcludedTarget(event.target))return;
+pressStartX=event.clientX;pressStartY=event.clientY;
+const x=event.clientX,y=event.clientY;clearTimeout(longPressTimer);
+longPressTimer=setTimeout(()=>{
+longPressTriggered=true;openReactionMenu({clientX:x,clientY:y},m.id);
+setTimeout(()=>{longPressTriggered=false},1000);
+},550);
+});
+el.addEventListener("pointermove",event=>{
+if(Math.abs(event.clientX-pressStartX)>10||Math.abs(event.clientY-pressStartY)>10)clearTimeout(longPressTimer);
+});
+el.addEventListener("pointerup",event=>{
+clearTimeout(longPressTimer);
+if(!swipeStart)return;
+const dx=event.clientX-swipeStart.x,dy=event.clientY-swipeStart.y;
+swipeStart=null;
+if(dx<-60&&Math.abs(dy)<50)el.classList.add("delete-revealed");
+});
+el.addEventListener("pointercancel",()=>{clearTimeout(longPressTimer);swipeStart=null});
+el.addEventListener("click",event=>{
+if(!window.matchMedia("(pointer: coarse)").matches||isReactionExcludedTarget(event.target))return;
+if(longPressTriggered){longPressTriggered=false;return}
+openReactionMenu(event,m.id);
+});
+const av=document.createElement("div");av.className="avatar clickable";setAvatar(av,m.author,m.author_avatar_url);
+av.addEventListener("click",()=>openUserProfile(m.user_id,m.author,m.author_avatar_url));
+const body=document.createElement("div");body.className="body";
+if(!grouped){
+const head=document.createElement("div");head.className="head";
+const author=document.createElement("span");author.className="author";author.textContent=m.author;
+author.addEventListener("click",()=>openUserProfile(m.user_id,m.author,m.author_avatar_url));
+const time=document.createElement("span");time.className="time";time.textContent=formatTime(m.created_at);
+head.append(author,time);body.appendChild(head);
 }
+renderMessageContent(body,m.body);
+const reactionBar=document.createElement("div");reactionBar.className="reactionBar";body.appendChild(reactionBar);
+el.append(av,body);
+
+if(m.user_id===me?.id){
+const deleteButton=document.createElement("button");
+deleteButton.type="button";
+deleteButton.className="msgDeleteButton";
+deleteButton.textContent="🗑";
+deleteButton.setAttribute("aria-label","Delete your message");
+deleteButton.title="Delete message";
+deleteButton.addEventListener("click",async event=>{
+event.stopPropagation();
+if(!window.confirm("Delete this message? This cannot be undone."))return;
+deleteButton.disabled=true;
+const {data,error}=await sb.from("messages")
+.delete()
+.eq("id",m.id)
+.eq("user_id",me.id)
+.select("id")
+.maybeSingle();
+if(error||!data){
+deleteButton.disabled=false;
+renderSystem("Could not delete the message: "+(error?.message||"You may not have permission."));
+return;
+}
+removeMessageFromView(m.id);
+});
+el.appendChild(deleteButton);
+}
+messagesEl.appendChild(el);messageEls.set(m.id,reactionBar);renderReactionBar(m.id);
+}
+
 function renderReactionBar(messageId){
-  const bar=messageEls.get(messageId);if(!bar)return;bar.replaceChildren();
-  const totals=new Map();
-  for(const row of reactionRows.get(messageId)||[]){
-    const total=totals.get(row.emoji)||{count:0,mine:false};total.count++;
-    if(row.user_id===me.id)total.mine=true;totals.set(row.emoji,total);
-  }
-  for(const [emoji,total] of totals){
-    const button=document.createElement("button");button.type="button";button.className=total.mine?"active":"";
-    button.textContent=`${emoji} ${total.count}`;button.setAttribute("aria-label",`${emoji}, ${total.count} reactions`);
-    button.addEventListener("click",()=>toggleReaction(messageId,emoji));bar.appendChild(button);
-  }
+const bar=messageEls.get(messageId);if(!bar)return;bar.replaceChildren();
+const totals=new Map();
+for(const row of reactionRows.get(messageId)||[]){
+const total=totals.get(row.emoji)||{count:0,mine:false};total.count++;
+if(row.user_id===me.id)total.mine=true;totals.set(row.emoji,total);
+}
+for(const [emoji,total] of totals){
+const button=document.createElement("button");button.type="button";button.className=total.mine?"active":"";
+button.textContent=`${emoji} ${total.count}`;button.setAttribute("aria-label",`${emoji}, ${total.count} reactions`);
+button.addEventListener("click",()=>toggleReaction(messageId,emoji));bar.appendChild(button);
+}
 }
 async function loadRoomReactions(messageIds){
-  if(!messageIds.length)return;
-  const {data,error}=await sb.from("message_reactions").select("id,message_id,emoji,user_id").in("message_id",messageIds);
-  if(error){renderSystem("Could not load reactions: "+error.message);return}
-  reactionRows.clear();for(const id of messageIds)reactionRows.set(id,[]);
-  for(const row of data||[])reactionRows.get(row.message_id)?.push(row);
-  for(const id of messageIds)renderReactionBar(id);
+if(!messageIds.length)return;
+const {data,error}=await sb.from("message_reactions").select("id,message_id,emoji,user_id").in("message_id",messageIds);
+if(error){renderSystem("Could not load reactions: "+error.message);return}
+reactionRows.clear();for(const id of messageIds)reactionRows.set(id,[]);
+for(const row of data||[])reactionRows.get(row.message_id)?.push(row);
+for(const id of messageIds)renderReactionBar(id);
 }
 async function refreshMessageReactions(messageId){
-  const {data,error}=await sb.from("message_reactions").select("id,message_id,emoji,user_id").eq("message_id",messageId);
-  if(error){renderSystem("Could not load reactions: "+error.message);return}
-  reactionRows.set(messageId,data||[]);renderReactionBar(messageId);
+const {data,error}=await sb.from("message_reactions").select("id,message_id,emoji,user_id").eq("message_id",messageId);
+if(error){renderSystem("Could not load reactions: "+error.message);return}
+reactionRows.set(messageId,data||[]);renderReactionBar(messageId);
 }
 async function toggleReaction(messageId,emoji){
-  const existing=(reactionRows.get(messageId)||[]).find(row=>row.user_id===me.id&&row.emoji===emoji);
-  const result=existing
-    ?await sb.from("message_reactions").delete().eq("id",existing.id).eq("user_id",me.id)
-    :await sb.from("message_reactions").insert({message_id:messageId,user_id:me.id,emoji});
-  if(result.error){renderSystem("Could not update reaction: "+result.error.message);return}
-  await refreshMessageReactions(messageId);
+const existing=(reactionRows.get(messageId)||[]).find(row=>row.user_id===me.id&&row.emoji===emoji);
+const result=existing
+?await sb.from("message_reactions").delete().eq("id",existing.id).eq("user_id",me.id)
+:await sb.from("message_reactions").insert({message_id:messageId,user_id:me.id,emoji});
+if(result.error){renderSystem("Could not update reaction: "+result.error.message);return}
+await refreshMessageReactions(messageId);
 }
 
 let openedUserId=null;
 async function openUserProfile(userId,name,path){
-  openedUserId=userId;$("userModalName").textContent=name||"User";setAvatar($("userModalAvatar"),name||"User",path);
-  $("userModalDescription").textContent="Loading…";$("userModal").classList.remove("hidden");updateUserStatus();
-  const {data,error}=await sb.from("profiles").select("description").eq("id",userId).maybeSingle();
-  $("userModalDescription").textContent=error?"Could not load this profile.":data?.description?.trim()||"No description yet.";
+openedUserId=userId;$("userModalName").textContent=name||"User";setAvatar($("userModalAvatar"),name||"User",path);
+$("userModalDescription").textContent="Loading…";$("userModal").classList.remove("hidden");updateUserStatus();
+const {data,error}=await sb.from("profiles").select("description").eq("id",userId).maybeSingle();
+$("userModalDescription").textContent=error?"Could not load this profile.":data?.description?.trim()||"No description yet.";
 }
 function updateUserStatus(){
-  if(!openedUserId||$("userModal").classList.contains("hidden"))return;
-  const online=onlineUserIds.has(openedUserId);
-  $("userModalStatus").classList.toggle("online",online);$("userModalStatusText").textContent=online?"Online":"Offline";
+if(!openedUserId||$("userModal").classList.contains("hidden"))return;
+const online=onlineUserIds.has(openedUserId);
+$("userModalStatus").classList.toggle("online",online);$("userModalStatusText").textContent=online?"Online":"Offline";
 }
 $("closeUserModal").addEventListener("click",()=>{$("userModal").classList.add("hidden");openedUserId=null});
 $("userModal").addEventListener("click",event=>{if(event.target===$("userModal")){$("userModal").classList.add("hidden");openedUserId=null}});
@@ -764,113 +878,116 @@ function formatTime(iso){const d=new Date(iso),today=new Date(),sameDay=d.toDate
 function escapeHtml(value){const d=document.createElement("div");d.textContent=value;return d.innerHTML}
 function publicPhotoUrl(path){if(!path)return null;if(/^https?:\/\//i.test(path))return path;return sb.storage.from("profile-photos").getPublicUrl(path).data.publicUrl}
 function setAvatar(el,name,path){
-  el.textContent="";el.style.background="";el.style.backgroundImage="";
-  const url=publicPhotoUrl(path);
-  if(url)el.style.backgroundImage=`url("${url}")`;else{el.textContent=initials(name);el.style.background=colorFor(name)}
+el.textContent="";el.style.background="";el.style.backgroundImage="";
+const url=publicPhotoUrl(path);
+if(url)el.style.backgroundImage=`url("${url}")`;else{el.textContent=initials(name);el.style.background=colorFor(name)}
 }
 function setGroupAvatar(el,room){
-  el.textContent="";el.style.background="";el.style.backgroundImage="";el.style.borderRadius="50%";
-  const url=publicPhotoUrl(room.avatar_path);
-  if(url)el.style.backgroundImage=`url("${url}")`;else{el.textContent="#";el.style.background="#454750"}
+el.textContent="";el.style.background="";el.style.backgroundImage="";el.style.borderRadius="50%";
+const url=publicPhotoUrl(room.avatar_path);
+if(url)el.style.backgroundImage=`url("${url}")`;else{el.textContent="#";el.style.background="#454750"}
 }
+
 async function loadMyProfile(){
-  const {data,error}=await sb.from("profiles").select("description").eq("id",me.id).maybeSingle();
-  if(!error)me.description=data?.description||me.description||"";
-  $("profileDescriptionInput").value=me.description;
+const {data,error}=await sb.from("profiles").select("description").eq("id",me.id).maybeSingle();
+if(!error)me.description=data?.description||me.description||"";
+$("profileDescriptionInput").value=me.description;
 }
 async function applyMyProfile(){
-  $("meName").textContent=me.name;$("profileName").value=me.name;
-  setAvatar($("meAvatar"),me.name,me.avatarPath);setAvatar($("profilePreview"),me.name,me.avatarPath);
+$("meName").textContent=me.name;$("profileName").value=me.name;
+setAvatar($("meAvatar"),me.name,me.avatarPath);setAvatar($("profilePreview"),me.name,me.avatarPath);
 }
 
 $("profileButton").addEventListener("click",()=>{
-  $("profileName").value=me.name;$("profileDescriptionInput").value=me.description||"";
-  $("profileErr").textContent="";$("profileModal").classList.remove("hidden");
+$("profileName").value=me.name;$("profileDescriptionInput").value=me.description||"";
+$("profileErr").textContent="";$("profileModal").classList.remove("hidden");
 });
 $("cancelProfile").addEventListener("click",()=>$("profileModal").classList.add("hidden"));
 async function uploadPhoto(file,path){
-  if(file.size>2097152)throw new Error("Photo must be smaller than 2 MB.");
-  const {error}=await sb.storage.from("profile-photos").upload(path,file,{contentType:file.type,upsert:true});
-  if(error)throw error;return path;
+if(file.size>2097152)throw new Error("Photo must be smaller than 2 MB.");
+const {error}=await sb.storage.from("profile-photos").upload(path,file,{contentType:file.type,upsert:true});
+if(error)throw error;return path;
 }
 $("saveProfile").addEventListener("click",async()=>{
-  const name=$("profileName").value.trim();if(!name)return $("profileErr").textContent="Enter a display name.";
-  const description=$("profileDescriptionInput").value.trim();$("saveProfile").disabled=true;$("profileErr").textContent="";
-  try{
-    let avatarPath=me.avatarPath;const file=$("profilePhoto").files[0];
-    if(file){const ext=file.name.split(".").pop().toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";avatarPath=await uploadPhoto(file,`${me.id}/profile.${ext}`)}
-    const {error}=await sb.auth.updateUser({data:{username:name,avatar_path:avatarPath,description}});
-    if(error)throw error;
-    const {error:profileError}=await sb.from("profiles").upsert({id:me.id,description,updated_at:new Date().toISOString()},{onConflict:"id"});
-    if(profileError)throw profileError;
-    me.name=name;me.avatarPath=avatarPath;me.description=description;await applyMyProfile();
-    $("profilePhoto").value="";$("profileModal").classList.add("hidden");
-  }catch(error){$("profileErr").textContent=error.message||"Could not save profile."}
-  finally{$("saveProfile").disabled=false}
+const name=$("profileName").value.trim();if(!name)return $("profileErr").textContent="Enter a display name.";
+const description=$("profileDescriptionInput").value.trim();$("saveProfile").disabled=true;$("profileErr").textContent="";
+try{
+let avatarPath=me.avatarPath;const file=$("profilePhoto").files[0];
+if(file){const ext=file.name.split(".").pop().toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";avatarPath=await uploadPhoto(file,`${me.id}/profile.${ext}`)}
+const {error}=await sb.auth.updateUser({data:{username:name,avatar_path:avatarPath,description}});
+if(error)throw error;
+const {error:profileError}=await sb.from("profiles").upsert({id:me.id,description,updated_at:new Date().toISOString()},{onConflict:"id"});
+if(profileError)throw profileError;
+me.name=name;me.avatarPath=avatarPath;me.description=description;await applyMyProfile();
+$("profilePhoto").value="";$("profileModal").classList.add("hidden");
+}catch(error){$("profileErr").textContent=error.message||"Could not save profile."}
+finally{$("saveProfile").disabled=false}
 });
 
 $("newRoom").addEventListener("click",()=>{$("newRoomName").value="";$("newRoomErr").textContent="";$("newRoomModal").classList.remove("hidden")});
 $("cancelNewRoom").addEventListener("click",()=>$("newRoomModal").classList.add("hidden"));
 $("createRoom").addEventListener("click",async()=>{
-  $("createRoom").disabled=true;const name=$("newRoomName").value.trim();
-  if(!name){$("createRoom").disabled=false;return $("newRoomErr").textContent="Enter a room name."}
-  const slug=name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").replace(/-+/g,"-").slice(0,40).replace(/-+$/g,"");
-  if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)){$("createRoom").disabled=false;return $("newRoomErr").textContent="Use a group name with letters or numbers."}
-  const {error}=await sb.from("chat_rooms").insert({slug,name,is_public:false,created_by:me.id});
-  if(error)$("newRoomErr").textContent=error.message;
-  else{
-    const {error:memberError}=await sb.from("room_members").insert({room_slug:slug,user_id:me.id});
-    if(memberError)$("newRoomErr").textContent="Group was created, but membership could not be added: "+memberError.message;
-    else{$("newRoomModal").classList.add("hidden");currentRoom=slug;await loadRooms();await joinRoom(slug);await scanUnreadRooms()}
-  }
-  $("createRoom").disabled=false;
+$("createRoom").disabled=true;const name=$("newRoomName").value.trim();
+if(!name){$("createRoom").disabled=false;return $("newRoomErr").textContent="Enter a room name."}
+const slug=name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").replace(/-+/g,"-").slice(0,40).replace(/-+$/g,"");
+if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)){$("createRoom").disabled=false;return $("newRoomErr").textContent="Use a group name with letters or numbers."}
+const {error}=await sb.from("chat_rooms").insert({slug,name,is_public:false,created_by:me.id});
+if(error)$("newRoomErr").textContent=error.message;
+else{
+const {error:memberError}=await sb.from("room_members").insert({room_slug:slug,user_id:me.id});
+if(memberError)$("newRoomErr").textContent="Group was created, but membership could not be added: "+memberError.message;
+else{$("newRoomModal").classList.add("hidden");currentRoom=slug;await loadRooms();await joinRoom(slug);await scanUnreadRooms()}
+}
+$("createRoom").disabled=false;
 });
 
 $("inviteButton").addEventListener("click",()=>{
-  if(!currentRoomInfo)return;
-  $("inviteRoomName").textContent=currentRoomInfo.name;$("inviteEmail").value="";$("inviteErr").textContent="";$("inviteModal").classList.remove("hidden");
+if(!currentRoomInfo)return;
+$("inviteRoomName").textContent=currentRoomInfo.name;$("inviteEmail").value="";$("inviteErr").textContent="";$("inviteModal").classList.remove("hidden");
 });
 $("cancelInvite").addEventListener("click",()=>$("inviteModal").classList.add("hidden"));
 $("sendInvite").addEventListener("click",async()=>{
-  const email=$("inviteEmail").value.trim().toLowerCase();
-  if(!email)return $("inviteErr").textContent="Enter an email address.";
-  if(email===me.email)return $("inviteErr").textContent="You are already in this room.";
-  $("sendInvite").disabled=true;$("inviteErr").textContent="";
-  const {error}=await sb.from("room_invites").insert({room_slug:currentRoom,email,invited_by:me.id});
-  if(error)$("inviteErr").textContent=error.message;
-  else{$("inviteModal").classList.add("hidden");renderSystem(`Invited ${email} to #${currentRoomInfo.name}.`)}
-  $("sendInvite").disabled=false;
+const email=$("inviteEmail").value.trim().toLowerCase();
+if(!email)return $("inviteErr").textContent="Enter an email address.";
+if(email===me.email)return $("inviteErr").textContent="You are already in this room.";
+$("sendInvite").disabled=true;$("inviteErr").textContent="";
+const {error}=await sb.from("room_invites").insert({room_slug:currentRoom,email,invited_by:me.id});
+if(error)$("inviteErr").textContent=error.message;
+else{$("inviteModal").classList.add("hidden");renderSystem(`Invited ${email} to #${currentRoomInfo.name}.`)}
+$("sendInvite").disabled=false;
 });
 
 $("groupPhotoButton").addEventListener("click",()=>$("groupPhotoInput").click());
 $("groupPhotoInput").addEventListener("change",async()=>{
-  const file=$("groupPhotoInput").files[0];if(!file||!currentRoomInfo)return;
-  try{
-    if(file.size>2097152)throw new Error("Photo must be smaller than 2 MB.");
-    const ext=file.name.split(".").pop().toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
-    const path=await uploadPhoto(file,`${me.id}/groups/${currentRoom}-${Date.now()}.${ext}`);
-    const {error}=await sb.from("chat_rooms").update({avatar_path:path}).eq("slug",currentRoom).eq("created_by",me.id);
-    if(error)throw error;
-    currentRoomInfo.avatar_path=path;rooms=rooms.map(r=>r.slug===currentRoom?{...r,avatar_path:path}:r);
-    setGroupAvatar($("groupAvatar"),currentRoomInfo);buildRooms();
-  }catch(error){renderSystem("Could not update group photo: "+error.message)}
-  finally{$("groupPhotoInput").value=""}
+const file=$("groupPhotoInput").files[0];if(!file||!currentRoomInfo)return;
+try{
+if(file.size>2097152)throw new Error("Photo must be smaller than 2 MB.");
+const ext=file.name.split(".").pop().toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
+const path=await uploadPhoto(file,`${me.id}/groups/${currentRoom}-${Date.now()}.${ext}`);
+const {error}=await sb.from("chat_rooms").update({avatar_path:path}).eq("slug",currentRoom).eq("created_by",me.id);
+if(error)throw error;
+currentRoomInfo.avatar_path=path;rooms=rooms.map(r=>r.slug===currentRoom?{...r,avatar_path:path}:r);
+setGroupAvatar($("groupAvatar"),currentRoomInfo);buildRooms();
+}catch(error){renderSystem("Could not update group photo: "+error.message)}
+finally{$("groupPhotoInput").value=""}
 });
 
 $("emojiButton").addEventListener("click",()=>$("emojiPicker").classList.toggle("hidden"));
 for(const emoji of emojis){
-  const button=document.createElement("button");button.type="button";button.textContent=emoji;button.setAttribute("aria-label",emoji);
-  button.addEventListener("click",()=>{
-    const start=inputEl.selectionStart,end=inputEl.selectionEnd,value=inputEl.value;
-    inputEl.value=value.slice(0,start)+emoji+value.slice(end);inputEl.focus();
-    inputEl.setSelectionRange(start+emoji.length,start+emoji.length);resizeMessageInput();$("emojiPicker").classList.add("hidden");
-  });
-  $("emojiPicker").appendChild(button);
+const button=document.createElement("button");button.type="button";button.textContent=emoji;button.setAttribute("aria-label",emoji);
+button.addEventListener("click",()=>{
+const start=inputEl.selectionStart,end=inputEl.selectionEnd,value=inputEl.value;
+inputEl.value=value.slice(0,start)+emoji+value.slice(end);inputEl.focus();
+inputEl.setSelectionRange(start+emoji.length,start+emoji.length);resizeMessageInput();$("emojiPicker").classList.add("hidden");
+});
+$("emojiPicker").appendChild(button);
 }
-document.addEventListener("click",e=>{if(!$("emojiPicker").contains(e.target)&&e.target!==$("emojiButton"))$("emojiPicker").classList.add("hidden")});
+document.addEventListener("click",e=>{
+if(!$("emojiPicker").contains(e.target)&&e.target!==$("emojiButton"))$("emojiPicker").classList.add("hidden");
+});
 
 if("serviceWorker" in navigator){
-  window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(console.error));
+window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(console.error));
 }
 </script>
 </body>
