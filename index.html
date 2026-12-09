@@ -1206,11 +1206,6 @@ async function loadRoomReactions(messageIds){
 
   for(const id of messageIds)renderReactionBar(id);
 }
-if(error){renderSystem("Could not load reactions: "+error.message);return}
-reactionRows.clear();for(const id of messageIds)reactionRows.set(id,[]);
-for(const row of data||[])reactionRows.get(row.message_id)?.push(row);
-for(const id of messageIds)renderReactionBar(id);
-}
 async function refreshMessageReactions(messageId){
 const {data,error}=await sb.from("message_reactions").select("id,message_id,emoji,user_id").eq("message_id",messageId);
 if(error){renderSystem("Could not load reactions: "+error.message);return}
