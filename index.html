@@ -48,8 +48,13 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:0;border-
 .inviteActions{display:flex;gap:6px}.inviteActions button{padding:6px 9px;color:white;background:#4f545c}.inviteActions .accept{background:var(--accent)}
 #messages{flex:1;overflow-y:auto;padding:16px 16px 8px;display:flex;flex-direction:column;gap:2px}
 .msg{display:flex;gap:12px;padding:6px 8px;border-radius:4px;touch-action:pan-y}.msg:hover{background:rgba(0,0,0,.06)}.msg.grouped{margin-top:-4px}
-.msgDeleteButton{flex:none;align-self:center;min-width:38px;min-height:38px;padding:6px;border-radius:6px;background:#b23b45;color:#fff;font-size:19px;line-height:1;opacity:0;pointer-events:none;transition:.15s}
-.msg:hover .msgDeleteButton,.msg:focus-within .msgDeleteButton,.msg.delete-revealed .msgDeleteButton{opacity:1;pointer-events:auto}
+.msgActions{display:flex;align-self:center;gap:4px;opacity:0;pointer-events:none;transition:.15s}
+.msg:hover .msgActions,.msg:focus-within .msgActions,.msg.delete-revealed .msgActions{opacity:1;pointer-events:auto}
+.msgActionButton{display:flex;flex:none;align-items:center;justify-content:center;min-width:38px;min-height:38px;padding:6px;border:0;border-radius:6px;color:#fff;line-height:1;transition:background .15s}
+.msgReplyButton{background:var(--accent)}
+.msgReplyButton:hover{background:var(--accent-h)}
+.msgReplyButton svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.msgDeleteButton{background:#b23b45;font-size:19px}
 .msgDeleteButton:hover{background:#d13b45}
 .msgDeleteButton:disabled{opacity:.5;cursor:wait}
 .avatar{width:40px;height:40px;flex:0 0 40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:15px;color:#fff;user-select:none;background-size:cover;background-position:center}
@@ -1583,10 +1588,24 @@ reactionBar.className="reactionBar";
 body.appendChild(reactionBar);
 el.append(av,body);
 
+const actions=document.createElement("div");
+actions.className="msgActions";
+const replyButton=document.createElement("button");
+replyButton.type="button";
+replyButton.className="msgActionButton msgReplyButton";
+replyButton.setAttribute("aria-label","Reply to message");
+replyButton.title="Reply";
+replyButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15v-4a5 5 0 0 1 5-5h9m-5-5 5 5-5 5"/></svg>';
+replyButton.addEventListener("click",event=>{
+event.stopPropagation();
+setReplyTarget(m);
+});
+actions.appendChild(replyButton);
+
 if(m.user_id===me?.id){
 const deleteButton=document.createElement("button");
 deleteButton.type="button";
-deleteButton.className="msgDeleteButton";
+deleteButton.className="msgActionButton msgDeleteButton";
 deleteButton.textContent="🗑";
 deleteButton.setAttribute("aria-label","Delete your message");
 deleteButton.title="Delete message";
@@ -1607,8 +1626,10 @@ return;
 }
 removeMessageFromView(m.id);
 });
-el.appendChild(deleteButton);
+actions.appendChild(deleteButton);
 }
+
+el.appendChild(actions);
 
 messagesEl.appendChild(el);
 messageEls.set(m.id,reactionBar);
