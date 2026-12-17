@@ -1600,7 +1600,6 @@ replyButton.addEventListener("click",event=>{
 event.stopPropagation();
 setReplyTarget(m);
 });
-actions.appendChild(replyButton);
 
 if(m.user_id===me?.id){
 const deleteButton=document.createElement("button");
@@ -1629,6 +1628,7 @@ removeMessageFromView(m.id);
 actions.appendChild(deleteButton);
 }
 
+actions.appendChild(replyButton);
 el.appendChild(actions);
 
 messagesEl.appendChild(el);
