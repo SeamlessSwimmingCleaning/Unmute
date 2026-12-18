@@ -30,15 +30,23 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:0;border-
 #newRoom:hover{background:var(--accent-h)}
 #me{padding:10px 12px;background:#232428;display:flex;align-items:center;gap:8px;font-size:14px}
 #me .avatar{width:28px;height:28px;font-size:12px}#me .name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#me.hasPowers{display:grid;grid-template-columns:28px minmax(0,1fr) auto auto;grid-template-areas:"avatar name profile logout" "avatar badge toggle toggle";column-gap:8px;row-gap:4px}
+#me.hasPowers #meAvatar{grid-area:avatar}#me.hasPowers #meName{grid-area:name;min-width:0}
+#me.hasPowers #roleBadge{grid-area:badge}#me.hasPowers #powerToggle{grid-area:toggle;justify-self:end}
+#me.hasPowers #profileButton{grid-area:profile}#me.hasPowers #logout{grid-area:logout}
 #profileButton,#logout{background:transparent;color:var(--muted);font-size:12px;padding:4px 6px}
 #profileButton:hover{color:white}#logout:hover{color:#f23f43}
+.roleBadge{flex:none;padding:2px 6px;border-radius:4px;background:#5865f2;color:#fff;font-size:10px;font-weight:700}
+.authorRoleBadge{padding:1px 5px;border-radius:4px;background:#5865f2;color:#fff;font-size:10px;font-weight:700}
+#powerToggle{flex:none;padding:5px 7px;background:#4f545c;color:white;font-size:11px;white-space:nowrap}
+#powerToggle[aria-pressed="true"]{background:#248046}
 #main{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--panel2)}
 #topbar{height:54px;flex:0 0 54px;display:flex;align-items:center;gap:8px;padding:0 16px;box-shadow:0 1px 0 rgba(0,0,0,.2);font-weight:600}
 #groupAvatar{width:32px;height:32px;border-radius:50%;background:#454750;display:flex;align-items:center;justify-content:center;background-size:cover;background-position:center;flex:none}
 #roomTitle{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .roomTitleButton{background:transparent;color:inherit;text-align:left;padding:6px 8px;margin-left:-8px;border-radius:5px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .roomTitleButton:hover{background:#404249}
-#inviteButton,#groupPhotoButton,#renameGroupButton,#leaveGroupButton,#enableNotifications,#notificationSoundButton{padding:6px 10px;background:#4f545c;color:white;white-space:nowrap}
+#inviteButton,#groupPhotoButton,#renameGroupButton,#leaveGroupButton,#enableNotifications,#notificationSoundButton,#censorWordsButton{padding:6px 10px;background:#4f545c;color:white;white-space:nowrap}
 #enableNotifications:hover,#notificationSoundButton:hover{background:#626872}
 #enableNotifications:disabled,#notificationSoundButton:disabled{opacity:.5;cursor:wait}
 #leaveGroupButton{background:#b23b45}
@@ -139,7 +147,13 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:0;border-
 .groupMemberInfo{min-width:0;display:flex;flex-direction:column;gap:3px}
 .groupMemberName{font-weight:600;color:#f2f3f5;overflow-wrap:anywhere}
 .groupMemberEmail{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.groupMemberRole{font-size:11px;color:#aeb6ff}
+.groupMemberActions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;margin-left:auto}
+.groupMemberActions button{padding:6px 8px;background:#4f545c;color:white;font-size:11px}
+.groupMemberActions button:hover{background:#626872}
 .groupMembersMessage{color:var(--muted);text-align:center;padding:18px 8px}
+.moderationHelp{color:var(--muted);font-size:13px;line-height:1.45}
+#censoredWordsInput{width:100%;min-height:150px;padding:10px;border-radius:4px;border:1px solid #1f2023;background:#1e1f22;color:var(--text);resize:vertical}
 .soundList{display:flex;flex-direction:column;gap:8px;margin-top:12px}
 .soundOption{width:100%;display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:#1e1f22;color:var(--text);border:1px solid #454750;text-align:left}
 .soundOption:hover{background:#35373c}.soundOption.active{border-color:var(--accent);background:#343a69}
@@ -152,10 +166,10 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:0;border-
 #brand .brandLogo{width:24px;height:24px}
 .room{font-size:0;justify-content:center;padding:8px 0;position:relative}.roomName{display:none}.roomPic{width:34px;height:34px}
 .unreadDot{position:absolute;top:5px;right:7px;width:9px;height:9px}
-#me .name,#profileButton,#logout,#roomActions .label{display:none}#me{justify-content:center}#roomActions{padding:8px 4px}
+#me .name,#profileButton,#logout,#roomActions .label{display:none}#me,#me.hasPowers{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;padding:8px 3px}#me .avatar{margin:auto}#powerToggle{width:100%;font-size:9px;padding:4px 2px}#roomActions{padding:8px 4px}
 #newRoom{font-size:0;padding:10px 0}#newRoom:after{content:"+";font-size:18px}
 .inviteCard{align-items:flex-start;flex-wrap:wrap}.inviteText{flex-basis:100%}.inviteActions{margin-left:auto}
-#topbar{gap:5px;padding:0 8px}#inviteButton,#groupPhotoButton,#renameGroupButton,#leaveGroupButton,#enableNotifications,#notificationSoundButton{font-size:11px;padding:6px}
+#topbar{gap:5px;padding:0 8px}#inviteButton,#groupPhotoButton,#renameGroupButton,#leaveGroupButton,#enableNotifications,#notificationSoundButton,#censorWordsButton{font-size:11px;padding:6px}
 #emojiPicker{right:8px;width:min(320px,calc(100vw - 96px));height:min(360px,calc(var(--app-height) - 150px));bottom:90px}
 .reactionMenu{width:min(280px,calc(100vw - 16px));height:min(220px,calc(var(--app-height) - 16px))}
 }
@@ -204,6 +218,8 @@ body{height:var(--app-height,100dvh)}
   <div id="me">
     <div class="avatar" id="meAvatar">?</div>
     <div class="name" id="meName">…</div>
+    <span id="roleBadge" class="roleBadge hidden"></span>
+    <button id="powerToggle" type="button" class="hidden" aria-pressed="false"></button>
     <button id="profileButton" type="button">Edit</button>
     <button id="logout" type="button">Log out</button>
   </div>
@@ -215,6 +231,7 @@ body{height:var(--app-height,100dvh)}
     <button id="roomTitle" class="roomTitleButton" type="button" aria-label="Show members of this group"># general</button>
     <button id="notificationSoundButton" type="button" title="Choose notification sound">♪ Sound</button>
     <button id="enableNotifications" type="button" title="Turn notifications on or off">🔔 Notifications</button>
+    <button id="censorWordsButton" type="button" class="hidden">Censor words</button>
     <button id="groupPhotoButton" type="button" class="hidden">Group photo</button>
     <input id="groupPhotoInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="hidden" />
     <button id="inviteButton" type="button" class="hidden">Invite</button>
@@ -296,6 +313,20 @@ body{height:var(--app-height,100dvh)}
     <div id="groupMembersSubtitle" class="groupMembersSubtitle"></div>
     <div id="groupMembersList"></div>
     <div class="modalRow"><button class="cancel" id="closeGroupMembers" type="button">Close</button></div>
+  </div>
+</div>
+
+<div id="censoredWordsModal" class="modalOverlay hidden" role="dialog" aria-modal="true" aria-labelledby="censoredWordsTitle">
+  <div class="modal">
+    <h2 id="censoredWordsTitle">Censored words</h2>
+    <p class="moderationHelp">Enter one word per line. Leave the list empty to uncensor new and existing messages that still contain their original text. Messages already saved with asterisks cannot be restored.</p>
+    <label for="censoredWordsInput">Words to censor</label>
+    <textarea id="censoredWordsInput" maxlength="4200" spellcheck="false"></textarea>
+    <div id="censoredWordsErr" class="modalErr"></div>
+    <div class="modalRow">
+      <button class="cancel" id="cancelCensoredWords" type="button">Cancel</button>
+      <button class="primary" id="saveCensoredWords" type="button">Save words</button>
+    </div>
   </div>
 </div>
 
@@ -565,19 +596,90 @@ if(event.target===$("notificationSoundModal"))$("notificationSoundModal").classL
 
 let me=null,currentRoom="general",channel=null,seen=new Set(),rooms=[];
 let currentRoomInfo=null,signupMode=false,pendingGroupAction=null,pendingLink=null;
+let myRole=null,powersEnabled=false,moderationSetupNotice="";
+const roleByUser=new Map();
 const messageEls=new Map(),reactionRows=new Map(),unreadRooms=new Set();
 let replyTarget=null;
 const DEFAULT_ROOM_SLUGS=new Set(["general","announcements","random"]);
 const lastReadKey=()=>`unmute-last-read:${me?.id||"guest"}`;
 let lastRead={};
 
+function isAdminMode(){return myRole==="admin"&&powersEnabled}
+function isRoomPowerMode(){return (myRole==="admin"||myRole==="mod")&&powersEnabled}
+function canManageRoom(room=currentRoomInfo){return Boolean(room&&(room.created_by===me?.id||isRoomPowerMode()))}
+
+function renderPowerState(){
+const badge=$("roleBadge");
+badge.textContent=myRole==="admin"?"Admin":myRole==="mod"?"Mod":"";
+badge.classList.toggle("hidden",!myRole);
+$("me").classList.toggle("hasPowers",Boolean(myRole));
+const toggle=$("powerToggle");
+const hasRole=myRole==="admin"||myRole==="mod";
+const roleName=myRole==="admin"?"Admin":"Mod";
+toggle.classList.toggle("hidden",!hasRole);
+toggle.textContent=window.matchMedia("(max-width:640px)").matches
+?`${roleName}: ${powersEnabled?"On":"Off"}`
+:`${roleName} powers: ${powersEnabled?"On":"Off"}`;
+toggle.title=`Turn ${roleName.toLowerCase()} powers ${powersEnabled?"off":"on"}`;
+toggle.setAttribute("aria-pressed",String(powersEnabled));
+$("censorWordsButton").classList.toggle("hidden",!isAdminMode());
+if(currentRoomInfo){
+const canManage=canManageRoom();
+const isDefault=DEFAULT_ROOM_SLUGS.has(currentRoomInfo.slug);
+$("groupPhotoButton").classList.toggle("hidden",!canManage);
+$("renameGroupButton").classList.toggle("hidden",!canManage||isDefault&&!isRoomPowerMode());
+}
+}
+window.addEventListener("resize",renderPowerState);
+
+async function loadModerationState(){
+const [roleResult,rolesResult,wordsResult,powerResult]=await Promise.all([
+sb.rpc("unmute_get_my_role"),
+sb.rpc("unmute_get_user_roles"),
+sb.rpc("unmute_get_censored_words"),
+sb.rpc("unmute_get_power_mode")
+]);
+const issues=[];
+if(roleResult.error){myRole=null;issues.push("role status")}
+else myRole=roleResult.data||null;
+if(rolesResult.error)issues.push("member roles");
+else{
+roleByUser.clear();
+for(const row of rolesResult.data||[])roleByUser.set(row.user_id,row.role);
+}
+if(wordsResult.error){issues.push("censor settings")}
+else censoredWords=(wordsResult.data||[]).map(row=>row.word);
+if(powerResult.error){powersEnabled=false;issues.push("power mode")}
+else powersEnabled=Boolean(powerResult.data);
+if(issues.length)moderationSetupNotice=`Moderation tools are unavailable (${issues.join(", ")}). Apply the Supabase setup in supabase/migrations to enable them.`;
+renderPowerState();
+}
+
+async function setPowersEnabled(enabled){
+const toggle=$("powerToggle");
+toggle.disabled=true;
+try{
+const {data,error}=await sb.rpc("unmute_set_power_mode",{p_enabled:enabled});
+if(error)throw error;
+powersEnabled=Boolean(data);
+renderPowerState();
+if(currentRoomInfo)await joinRoom(currentRoom);
+}catch(error){
+renderSystem("Could not change moderation powers: "+error.message);
+}finally{
+toggle.disabled=false;
+}
+}
+
+$("powerToggle").addEventListener("click",()=>setPowersEnabled(!powersEnabled));
+
 function loadLastRead(){try{lastRead=JSON.parse(localStorage.getItem(lastReadKey())||"{}")}catch{lastRead={}}}
 function saveLastRead(){try{localStorage.setItem(lastReadKey(),JSON.stringify(lastRead))}catch{}}
 
-const FILTER_WORDS=["bastard","bitch","fuck","shit"];
+let censoredWords=["bastard","bitch","fuck","shit"];
 function filterMessageText(value){
-if(!value)return value;
-const escaped=FILTER_WORDS.map(word=>word.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|");
+if(!value||!censoredWords.length)return value;
+const escaped=censoredWords.map(word=>word.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|");
 return value.replace(new RegExp(`\\b(?:${escaped})\\b`,"gi"),match=>"*".repeat(match.length));
 }
 
@@ -715,7 +817,9 @@ $("auth").classList.add("hidden");
 await refreshNotificationButton();
 await loadMyProfile();
 await applyMyProfile();
+await loadModerationState();
 await loadRooms();
+if(moderationSetupNotice)renderSystem(moderationSetupNotice);
 await scanUnreadRooms();
 subscribeToAllRooms();
 startPresence();
@@ -1011,9 +1115,10 @@ renderTypingIndicator();
 inputEl.placeholder=`Message #${room.name}`;
 $("roomTitle").textContent="# "+room.name;
 $("inviteButton").classList.toggle("hidden",room.is_public||room.created_by!==me.id);
-$("groupPhotoButton").classList.toggle("hidden",room.created_by!==me.id);
 const isDefault=DEFAULT_ROOM_SLUGS.has(room.slug);
-$("renameGroupButton").classList.toggle("hidden",isDefault||room.created_by!==me.id);
+$("groupPhotoButton").classList.toggle("hidden",!canManageRoom(room));
+$("renameGroupButton").classList.toggle("hidden",!canManageRoom(room)||isDefault&&!isRoomPowerMode());
+$("censorWordsButton").classList.toggle("hidden",!isAdminMode());
 $("leaveGroupButton").classList.toggle("hidden",isDefault||room.is_public);
 setGroupAvatar($("groupAvatar"),room);
 [...roomsEl.children].forEach((button,i)=>button.classList.toggle("active",rooms[i]?.slug===roomSlug));
@@ -1091,6 +1196,16 @@ message.textContent="No members found.";
 list.appendChild(message);
 return;
 }
+const {data:roleRows,error:rolesError}=await sb.rpc("unmute_get_user_roles");
+if(currentRoom!==roomSlug||$("groupMembersModal").classList.contains("hidden"))return;
+const roles=new Map((roleRows||[]).map(row=>[row.user_id,row.role]));
+if(!rolesError){
+roleByUser.clear();
+for(const [userId,role] of roles)roleByUser.set(userId,role);
+}
+if(rolesError&&isAdminMode()){
+$("groupMembersSubtitle").textContent="Member roles could not be loaded. Apply the moderation setup to manage roles.";
+}
 for(const member of data){
 const row=document.createElement("div");
 row.className="groupMember";
@@ -1106,7 +1221,43 @@ const email=document.createElement("div");
 email.className="groupMemberEmail";
 email.textContent=`(${member.email||"No email available"})`;
 info.append(name,email);
+const memberId=member.user_id||member.id;
+const role=memberId?roles.get(memberId):null;
+if(role){
+const roleLabel=document.createElement("div");
+roleLabel.className="groupMemberRole";
+roleLabel.textContent=role==="admin"?"Admin":role==="mod"?"Mod":"";
+info.appendChild(roleLabel);
+}
 row.append(avatar,info);
+if(isAdminMode()&&memberId&&memberId!==me.id&&!rolesError&&role!=="admin"){
+const actions=document.createElement("div");
+actions.className="groupMemberActions";
+const addRoleButton=(label,nextRole)=>{
+const button=document.createElement("button");
+button.type="button";
+button.textContent=label;
+button.addEventListener("click",async()=>{
+button.disabled=true;
+try{
+const {error}=await sb.rpc("unmute_set_user_role",{p_user_id:memberId,p_role:nextRole});
+if(error)throw error;
+if(currentRoom===roomSlug){
+await openGroupMembers();
+if(currentRoom===roomSlug)await joinRoom(roomSlug);
+}
+}catch(error){
+button.disabled=false;
+$("groupMembersSubtitle").textContent="Could not update this member: "+error.message;
+}
+});
+actions.appendChild(button);
+};
+if(role!=="admin")addRoleButton("Make admin","admin");
+if(role!=="mod")addRoleButton("Make mod","mod");
+if(role==="mod")addRoleButton("Remove mod","none");
+row.appendChild(actions);
+}
 list.appendChild(row);
 }
 }
@@ -1115,6 +1266,36 @@ $("roomTitle").addEventListener("click",openGroupMembers);
 $("closeGroupMembers").addEventListener("click",()=> $("groupMembersModal").classList.add("hidden"));
 $("groupMembersModal").addEventListener("click",event=>{
 if(event.target===$("groupMembersModal"))$("groupMembersModal").classList.add("hidden");
+});
+
+$("censorWordsButton").addEventListener("click",()=>{
+if(!isAdminMode())return;
+$("censoredWordsInput").value=censoredWords.join("\n");
+$("censoredWordsErr").textContent="";
+$("censoredWordsModal").classList.remove("hidden");
+$("censoredWordsInput").focus();
+});
+$("cancelCensoredWords").addEventListener("click",()=>$("censoredWordsModal").classList.add("hidden"));
+$("saveCensoredWords").addEventListener("click",async()=>{
+if(!isAdminMode())return;
+const words=[...new Set($("censoredWordsInput").value.split(/\r?\n/).map(word=>word.trim().toLowerCase()).filter(Boolean))];
+if(words.length>100||words.some(word=>!/^[a-z0-9_'-]{1,40}$/i.test(word))){
+$("censoredWordsErr").textContent="Use up to 100 words, each 1-40 letters, numbers, underscores, apostrophes, or hyphens.";
+return;
+}
+const button=$("saveCensoredWords");
+button.disabled=true;
+try{
+const {error}=await sb.rpc("unmute_replace_censored_words",{p_words:words});
+if(error)throw error;
+censoredWords=words;
+$("censoredWordsModal").classList.add("hidden");
+if(currentRoomInfo)await joinRoom(currentRoom);
+}catch(error){
+$("censoredWordsErr").textContent="Could not save censored words: "+error.message;
+}finally{
+button.disabled=false;
+}
 });
 
 function openGroupAction(action){
@@ -1163,12 +1344,12 @@ currentRoom="";
 await loadRooms();
 renderSystem(`You left #${roomName}. The group and its other members were not deleted.`);
 }else{
-if(DEFAULT_ROOM_SLUGS.has(roomSlug))throw new Error("This built-in group cannot be renamed.");
+if(DEFAULT_ROOM_SLUGS.has(roomSlug)&&!isRoomPowerMode())throw new Error("This built-in group cannot be renamed.");
 const newName=$("renameGroupInput").value.trim();
 if(!newName)throw new Error("Enter a group name.");
-const {data,error}=await sb.from("chat_rooms").update({name:newName}).eq("slug",roomSlug).eq("created_by",me.id).select("slug,name,is_public,created_by,avatar_path").maybeSingle();
+const {error}=await sb.rpc("unmute_update_room_name",{p_room_slug:roomSlug,p_name:newName});
 if(error)throw error;
-if(!data)throw new Error("The group was not renamed.");
+const data={...currentRoomInfo,name:newName};
 rooms=rooms.map(room=>room.slug===roomSlug?data:room);
 currentRoomInfo=data;
 $("roomTitle").textContent="# "+data.name;
@@ -1419,7 +1600,7 @@ return "Message";
 }
 
 function setReplyTarget(message){
-replyTarget={id:message.id,author:message.author,text:getMessagePreview(message.body)};
+replyTarget={id:message.id,author:message.author,text:filterMessageText(getMessagePreview(message.body))};
 $("replyPreviewLabel").textContent=`Replying to ${replyTarget.author||"Unknown"}`;
 $("replyPreviewText").textContent=replyTarget.text;
 $("replyPreview").classList.remove("hidden");
@@ -1440,7 +1621,7 @@ e.preventDefault();
 clearTimeout(typingTimeout);
 sendTyping(false);
 
-const text=filterMessageText(inputEl.value.trim());
+const text=inputEl.value.trim();
 const files=[...fileInput.files];
 const links=pendingLink?[pendingLink]:[];
 if((!text&&!files.length&&!links.length)||!me)return;
@@ -1576,10 +1757,18 @@ const author=document.createElement("span");
 author.className="author";
 author.textContent=m.author;
 author.addEventListener("click",()=>openUserProfile(m.user_id,m.author,m.author_avatar_url));
+const authorRole=roleByUser.get(m.user_id);
+if(authorRole){
+const badge=document.createElement("span");
+badge.className="authorRoleBadge";
+badge.textContent=authorRole==="admin"?"Admin":"Mod";
+head.append(author);
+head.appendChild(badge);
+}else head.appendChild(author);
 const time=document.createElement("span");
 time.className="time";
 time.textContent=formatTime(m.created_at);
-head.append(author,time);
+head.appendChild(time);
 body.appendChild(head);
 }
 
@@ -1603,24 +1792,37 @@ event.stopPropagation();
 setReplyTarget(m);
 });
 
-if(m.user_id===me?.id){
+if(m.user_id===me?.id||isAdminMode()){
 const deleteButton=document.createElement("button");
 deleteButton.type="button";
 deleteButton.className="msgActionButton msgDeleteButton";
 deleteButton.textContent="🗑";
-deleteButton.setAttribute("aria-label","Delete your message");
+deleteButton.setAttribute("aria-label",m.user_id===me?.id?"Delete your message":"Delete message");
 deleteButton.title="Delete message";
 deleteButton.addEventListener("click",async event=>{
 event.stopPropagation();
 if(!window.confirm("Delete this message? This cannot be undone."))return;
 deleteButton.disabled=true;
-const {data,error}=await sb.from("messages")
+let error=null,deleted=false;
+try{
+if(isAdminMode()){
+const result=await sb.rpc("unmute_delete_message",{p_message_id:m.id});
+error=result.error;
+deleted=!error&&Boolean(result.data);
+}else{
+const result=await sb.from("messages")
 .delete()
 .eq("id",m.id)
 .eq("user_id",me.id)
 .select("id")
 .maybeSingle();
-if(error||!data){
+error=result.error;
+deleted=!error&&Boolean(result.data);
+}
+}catch(caughtError){
+error=caughtError;
+}
+if(error||!deleted){
 deleteButton.disabled=false;
 renderSystem("Could not delete the message: "+(error?.message||"You may not have permission."));
 return;
@@ -2026,9 +2228,10 @@ upsert:false
 });
 if(uploadError)throw uploadError;
 const {data}=sb.storage.from("chat-attachments").getPublicUrl(path);
-const {error}=await sb.from("chat_rooms").update({avatar_path:data.publicUrl}).eq("slug",currentRoom).eq("created_by",me.id);
+const {error}=await sb.rpc("unmute_update_room_photo",{p_room_slug:currentRoom,p_avatar_url:data.publicUrl});
 if(error)throw error;
-currentRoomInfo.avatar_path=data.publicUrl;
+currentRoomInfo={...currentRoomInfo,avatar_path:data.publicUrl};
+rooms=rooms.map(room=>room.slug===currentRoom?currentRoomInfo:room);
 setGroupAvatar($("groupAvatar"),currentRoomInfo);
 buildRooms();
 }catch(error){
