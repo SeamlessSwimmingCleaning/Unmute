@@ -305,6 +305,8 @@ body{height:var(--app-height,100dvh)}
     <div class="avatar" id="profilePreview">?</div>
     <label for="profileName">Display name</label>
     <input id="profileName" maxlength="24" />
+    <label for="profilePhoto">Change your profile picture</label>
+    <input id="profilePhoto" type="file" accept="image/jpeg,image/png,image/webp,image/gif" />
     <label for="profileDescription">Description</label>
     <textarea id="profileDescription"></textarea>
     <div id="profileErr" class="modalErr"></div>
@@ -1902,11 +1904,54 @@ me.avatarPath=data.avatar_path||null;
 async function applyMyProfile(){
 $("meName").textContent=me.name;
 setAvatar($("meAvatar"),me.name,me.avatarPath);
+setAvatar($("profilePreview"),me.name,me.avatarPath);
 $("profileName").value=me.name;
 $("profileDescription").value=me.description||"";
 }
 
+let profilePhotoPreviewUrl=null;
+
+function resetProfilePhotoSelection(){
+$("profilePhoto").value="";
+if(profilePhotoPreviewUrl){
+URL.revokeObjectURL(profilePhotoPreviewUrl);
+profilePhotoPreviewUrl=null;
+}
+setAvatar($("profilePreview"),me.name,me.avatarPath);
+}
+
+$("profilePhoto").addEventListener("change",()=>{
+const file=$("profilePhoto").files[0];
+$("profileErr").textContent="";
+if(profilePhotoPreviewUrl){
+URL.revokeObjectURL(profilePhotoPreviewUrl);
+profilePhotoPreviewUrl=null;
+}
+if(!file){
+setAvatar($("profilePreview"),me.name,me.avatarPath);
+return;
+}
+if(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type)){
+$("profileErr").textContent="Choose a JPEG, PNG, WebP, or GIF image.";
+$("profilePhoto").value="";
+setAvatar($("profilePreview"),me.name,me.avatarPath);
+return;
+}
+if(file.size>2*1024*1024){
+$("profileErr").textContent="Profile picture must be smaller than 2 MB.";
+$("profilePhoto").value="";
+setAvatar($("profilePreview"),me.name,me.avatarPath);
+return;
+}
+profilePhotoPreviewUrl=URL.createObjectURL(file);
+const preview=$("profilePreview");
+preview.textContent="";
+preview.style.background="";
+preview.style.backgroundImage=`url("${profilePhotoPreviewUrl}")`;
+});
+
 $("profileButton").addEventListener("click",()=>{
+resetProfilePhotoSelection();
 $("profileName").value=me.name;
 $("profileDescription").value=me.description||"";
 $("profileErr").textContent="";
@@ -1914,28 +1959,51 @@ $("profileModal").classList.remove("hidden");
 $("profileName").focus();
 });
 
-$("cancelProfile").addEventListener("click",()=> $("profileModal").classList.add("hidden"));
+$("cancelProfile").addEventListener("click",()=>{
+resetProfilePhotoSelection();
+$("profileModal").classList.add("hidden");
+});
 
 $("saveProfile").addEventListener("click",async()=>{
 const name=$("profileName").value.trim();
 const description=$("profileDescription").value.trim();
+const photo=$("profilePhoto").files[0];
 if(!name){
 $("profileErr").textContent="Enter a display name.";
+return;
+}
+if(photo&&(!["image/jpeg","image/png","image/webp","image/gif"].includes(photo.type)||photo.size>2*1024*1024)){
+$("profileErr").textContent=photo.size>2*1024*1024
+?"Profile picture must be smaller than 2 MB."
+:"Choose a JPEG, PNG, WebP, or GIF image.";
 return;
 }
 const button=$("saveProfile");
 button.disabled=true;
 try{
+let avatarPath=me.avatarPath;
+if(photo){
+const extension=photo.type==="image/jpeg"?"jpg":photo.type.slice("image/".length);
+const path=`${me.id}/${crypto.randomUUID()}.${extension}`;
+const {error:uploadError}=await sb.storage.from("profile-photos").upload(path,photo,{
+contentType:photo.type,
+upsert:false
+});
+if(uploadError)throw uploadError;
+avatarPath=path;
+}
 const {error}=await sb.from("profiles").upsert({
 id:me.id,
 display_name:name,
 description,
-avatar_path:me.avatarPath
+avatar_path:avatarPath
 },{onConflict:"id"});
 if(error)throw error;
 me.name=name;
 me.description=description;
+me.avatarPath=avatarPath;
 await applyMyProfile();
+resetProfilePhotoSelection();
 $("profileModal").classList.add("hidden");
 }catch(error){
 $("profileErr").textContent=error.message||"Could not save profile.";
@@ -1974,7 +2042,10 @@ $("groupPhotoInput").value="";
 $("groupPhotoButton").addEventListener("click",()=> $("groupPhotoInput").click());
 
 document.addEventListener("click",event=>{
-if(event.target.classList?.contains("modalOverlay"))event.target.classList.add("hidden");
+if(event.target.classList?.contains("modalOverlay")){
+if(event.target.id==="profileModal")resetProfilePhotoSelection();
+event.target.classList.add("hidden");
+}
 });
 
 renderNotificationSoundOptions();
