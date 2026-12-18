@@ -11,6 +11,3 @@ Chromebook
 
 ### Thank you for reading, have a good day
 
-## Supabase schema
-
-The app expects `public.profiles.avatar_path` for profile pictures. If profile editing reports that this column is missing, apply [`supabase/migrations/20261218000000_add_profiles_avatar_path.sql`](supabase/migrations/20261218000000_add_profiles_avatar_path.sql) in the Supabase SQL Editor. The GitHub Pages deploy workflow publishes the frontend and does not apply database migrations.
